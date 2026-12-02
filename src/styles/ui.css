@@ -111,13 +111,13 @@ body.dark-mode {
   --ink-2: #C3C2B6;
   --ink-3: #8F978F;
   --ink-4: #636D66;
-  --ink-on-accent: #04291F;
+  --ink-on-accent: #F4FBF7;
 
   --line: rgba(238, 233, 221, 0.08);
   --line-strong: rgba(238, 233, 221, 0.15);
 
-  --accent: #3FB68B;
-  --accent-strong: #5FCB9F;
+  --accent: #1F8A64;
+  --accent-strong: #26A076;
   --accent-soft: rgba(63, 182, 139, 0.14);
   --accent-softer: rgba(63, 182, 139, 0.07);
   --accent-ink: #7AD7B0;
@@ -778,7 +778,11 @@ button.ui-row:disabled:hover { background: transparent; }
   color: var(--ink-1);
   box-shadow: var(--shadow-1), 0 0 0 1px var(--line);
 }
-body.dark-mode .ui-segmented > button.active { background: var(--surface-3); }
+body.dark-mode .ui-segmented > button.active {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent);
+}
 .ui-segmented.sm > button { padding: 6px 10px; font-size: 0.78rem; }
 
 .ui-chip {
@@ -1078,3 +1082,19 @@ input[type='range'].ui-range::-webkit-slider-thumb {
 .reduced-motion .ui-page,
 .reduced-motion .ui-sheet,
 .reduced-motion .ui-sheet-backdrop { animation: none; }
+
+/* ── Touch sizing and text wrapping (mobile QA) ───────────────── */
+@media (pointer: coarse) {
+  .ui-icon-btn.sm { width: 44px; height: 44px; border-radius: 12px; }
+  .ui-chip { min-height: 40px; }
+  .ui-chip.sm { min-height: 36px; padding: 6px 12px; }
+  .ui-segmented > button { min-height: 38px; }
+  .ui-btn.sm { min-height: 40px; }
+}
+.ui-chips.scroll {
+  padding-right: 24px;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+}
+p, .ui-page-subtitle, .ui-row-sub, .ui-section-sub, .ui-empty-body { text-wrap: pretty; }
+.ui-page-title, .ui-section-title, .ui-row-title { text-wrap: balance; }
