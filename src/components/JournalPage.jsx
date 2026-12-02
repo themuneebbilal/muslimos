@@ -1,5 +1,7 @@
+import { createPortal } from 'react-dom';
 import React, { useMemo, useState } from 'react';
-import { IconBack, IconHeart, IconJournal } from './Icons';
+import { IconJournal, IconTrash } from './Icons';
+import { Button, Card, Chip, EmptyState, IconButton, Page, PageHeader, Pill, Sheet } from './ui';
 import {
   deleteJournalEntry,
   getDailyJournalPrompt,
@@ -8,14 +10,63 @@ import {
   JOURNAL_MOODS,
   saveJournalEntry,
 } from '../utils/journalStore';
+import '../styles/pages/journal.css';
 
-function formatEntryTime(timestamp) {
-  return new Date(timestamp).toLocaleString([], {
+// Render sheets on <body> so no transformed ancestor can trap their fixed positioning.
+function BodySheet(props) {
+  return props.open ? createPortal(<Sheet {...props} />, document.body) : null;
+}
+
+function dayKey(date) {
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+function dayLabel(date) {
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  if (dayKey(date) === dayKey(today)) return 'Today';
+  if (dayKey(date) === dayKey(yesterday)) return 'Yesterday';
+  return date.toLocaleDateString([], {
+    weekday: 'long',
     month: 'short',
     day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
+    year: date.getFullYear() === today.getFullYear() ? undefined : 'numeric',
   });
+}
+
+function formatTime(date) {
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function groupByDay(entries) {
+  const groups = [];
+  const index = new Map();
+  entries.forEach((entry) => {
+    const date = new Date(entry.createdAt);
+    if (Number.isNaN(date.getTime())) return;
+    const key = dayKey(date);
+    if (!index.has(key)) {
+      const group = { key, label: dayLabel(date), items: [] };
+      index.set(key, group);
+      groups.push(group);
+    }
+    index.get(key).items.push({ ...entry, date });
+  });
+  return groups;
+}
+
+function ChipGroup({ id, label, options, value, onChange }) {
+  return (
+    <div className="jr-field" role="group" aria-labelledby={id}>
+      <div className="jr-label" id={id}>{label}</div>
+      <div className="ui-chips">
+        {options.map((item) => (
+          <Chip key={item} size="sm" active={value === item} onClick={() => onChange(item)}>{item}</Chip>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export default function JournalPage({ onBack }) {
@@ -23,8 +74,9 @@ export default function JournalPage({ onBack }) {
   const [mood, setMood] = useState('Calm');
   const [anchor, setAnchor] = useState('General');
   const [text, setText] = useState('');
+  const [pendingDelete, setPendingDelete] = useState(null);
   const prompt = useMemo(() => getDailyJournalPrompt(), []);
-  const latestEntry = entries[0] || null;
+  const groups = useMemo(() => groupByDay(entries), [entries]);
 
   function handleSave() {
     if (!text.trim()) return;
@@ -32,142 +84,99 @@ export default function JournalPage({ onBack }) {
     setText('');
   }
 
-  function handleDelete(id) {
-    setEntries(deleteJournalEntry(id));
+  function confirmDelete() {
+    if (!pendingDelete) return;
+    setEntries(deleteJournalEntry(pendingDelete.id));
+    setPendingDelete(null);
   }
 
   return (
-    <div className="ritual-page animate-fade-up">
-      <div className="ritual-page-header">
-        <button className="back-btn" onClick={onBack}>
-          <IconBack size={16} />
-        </button>
-        <div>
-          <div className="page-title" style={{ padding: 0 }}>Journal</div>
-          <div className="page-subtitle" style={{ padding: 0 }}>
-            A private place to capture gratitude, lessons, and moments between prayers.
-          </div>
+    <Page className="jr-page">
+      <PageHeader
+        title="Journal"
+        subtitle="A private place for gratitude, lessons and moments between prayers."
+        onBack={onBack}
+      />
+
+      <div className="jr-layout">
+        <div className="jr-side">
+          <Card className="jr-composer" padding="lg">
+            <form onSubmit={(e) => { e.preventDefault(); handleSave(); }}>
+              <label className="jr-label" htmlFor="jr-text">New reflection</label>
+              <p className="jr-prompt">{prompt}</p>
+              <textarea
+                id="jr-text"
+                className="ui-input jr-textarea"
+                placeholder="One sincere line: a dua, a lesson, a moment of sabr…"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); handleSave(); }
+                }}
+                rows={5}
+              />
+              <ChipGroup id="jr-anchor" label="After which prayer" options={JOURNAL_ANCHORS} value={anchor} onChange={setAnchor} />
+              <ChipGroup id="jr-mood" label="Mood" options={JOURNAL_MOODS} value={mood} onChange={setMood} />
+              <div className="jr-actions">
+                <span className="jr-note">Saved only on this device.</span>
+                <Button type="submit" variant="primary" disabled={!text.trim()}>Save entry</Button>
+              </div>
+            </form>
+          </Card>
         </div>
+
+        <section className="jr-entries" aria-labelledby="jr-entries-h">
+          <div className="jr-entries-head">
+            <h2 className="ui-section-title" id="jr-entries-h">Your reflections</h2>
+            {entries.length > 0 && <span className="ui-muted ui-tabular jr-count">{entries.length} saved</span>}
+          </div>
+
+          {groups.length === 0 ? (
+            <Card tone="soft">
+              <EmptyState
+                icon={<IconJournal size={22} />}
+                title="No reflections yet"
+                body="Write one line after your next prayer. It stays on this device and builds into a quiet record of your days."
+              />
+            </Card>
+          ) : (
+            groups.map((group) => (
+              <div className="jr-day" key={group.key}>
+                <h3 className="jr-day-label">{group.label}</h3>
+                <ol className="jr-timeline">
+                  {group.items.map((entry) => (
+                    <li className="jr-entry" key={entry.id}>
+                      <div className="jr-entry-meta">
+                        <time className="ui-tabular" dateTime={entry.date.toISOString()}>{formatTime(entry.date)}</time>
+                        <Pill tone="accent">{entry.anchor}</Pill>
+                        <Pill tone="gold">{entry.mood}</Pill>
+                        <IconButton
+                          label="Delete entry"
+                          variant="ghost"
+                          size="sm"
+                          className="jr-delete"
+                          onClick={() => setPendingDelete(entry)}
+                        >
+                          <IconTrash size={16} />
+                        </IconButton>
+                      </div>
+                      <p className="jr-entry-text">{entry.text}</p>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ))
+          )}
+        </section>
       </div>
 
-      <section className="ritual-hero glass-card">
-        <div className="ritual-watermark">نِيَّة</div>
-        <div className="ritual-label">Daily Reflection</div>
-        <h2 className="ritual-title font-amiri">Write while the heart is still warm.</h2>
-        <p className="ritual-copy">{prompt}</p>
-        <div className="ritual-hero-strip">
-          <div className="ritual-hero-pill">
-            <strong>{entries.length}</strong>
-            <span>Entries</span>
-          </div>
-          <div className="ritual-hero-pill">
-            <strong>{anchor}</strong>
-            <span>Focus</span>
-          </div>
-          <div className="ritual-hero-pill">
-            <strong>{mood}</strong>
-            <span>Mood</span>
-          </div>
+      <BodySheet open={!!pendingDelete} onClose={() => setPendingDelete(null)} title="Delete this reflection?">
+        {pendingDelete && <p className="jr-confirm-quote">{pendingDelete.text}</p>}
+        <div className="jr-confirm-actions">
+          <Button variant="secondary" onClick={() => setPendingDelete(null)}>Keep</Button>
+          <Button variant="danger" onClick={confirmDelete}>Delete</Button>
         </div>
-      </section>
-
-      {latestEntry && (
-        <section className="ritual-panel ritual-panel-feature glass-card">
-          <div className="ritual-panel-head">
-            <div className="ritual-icon ritual-icon-emerald">
-              <IconHeart size={18} />
-            </div>
-            <div>
-              <div className="ritual-panel-title">Latest reflection</div>
-              <div className="ritual-panel-sub">{formatEntryTime(latestEntry.createdAt)} · {latestEntry.anchor}</div>
-            </div>
-          </div>
-          <p className="ritual-feature-quote">{latestEntry.text}</p>
-        </section>
-      )}
-
-      <section className="ritual-panel ritual-panel-composer glass-card">
-        <div className="ritual-panel-head">
-          <div className="ritual-icon ritual-icon-gold">
-            <IconJournal size={18} />
-          </div>
-          <div>
-            <div className="ritual-panel-title">New Entry</div>
-            <div className="ritual-panel-sub">Prayer-linked notes, duas, and small reflections.</div>
-          </div>
-        </div>
-
-        <div className="ritual-pill-row">
-          {JOURNAL_ANCHORS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={`ritual-pill${anchor === item ? ' active' : ''}`}
-              onClick={() => setAnchor(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-
-        <div className="ritual-pill-row">
-          {JOURNAL_MOODS.map((item) => (
-            <button
-              key={item}
-              type="button"
-              className={`ritual-pill ritual-pill-soft${mood === item ? ' active' : ''}`}
-              onClick={() => setMood(item)}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
-
-        <textarea
-          className="ritual-textarea ritual-textarea-journal glass-input"
-          placeholder="Write one sincere line. A dua, a lesson, a moment of sabr, or what you want to remember tonight."
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          rows={6}
-        />
-
-        <div className="ritual-actions">
-          <div className="ritual-note">Saved only on this device.</div>
-          <button type="button" className="ritual-primary-btn" onClick={handleSave} disabled={!text.trim()}>
-            Save Entry
-          </button>
-        </div>
-      </section>
-
-      <section className="ritual-stack">
-        {entries.length === 0 ? (
-          <article className="ritual-entry glass-card ritual-entry-empty">
-            <div className="ritual-icon ritual-icon-emerald">
-              <IconHeart size={18} />
-            </div>
-            <div>
-              <div className="ritual-panel-title">No entries yet</div>
-              <div className="ritual-panel-sub">Start with one line after your next prayer.</div>
-            </div>
-          </article>
-        ) : (
-          entries.map((entry) => (
-            <article key={entry.id} className="ritual-entry glass-card">
-              <div className="ritual-entry-meta">
-                <span className="ritual-mini-pill">{entry.anchor}</span>
-                <span className="ritual-mini-pill ritual-mini-pill-soft">{entry.mood}</span>
-                <span className="ritual-entry-time">{formatEntryTime(entry.createdAt)}</span>
-              </div>
-              <p className="ritual-entry-text ritual-entry-text-journal">{entry.text}</p>
-              <div className="ritual-entry-actions">
-                <button type="button" className="ritual-link-btn" onClick={() => handleDelete(entry.id)}>
-                  Delete
-                </button>
-              </div>
-            </article>
-          ))
-        )}
-      </section>
-    </div>
+      </BodySheet>
+    </Page>
   );
 }

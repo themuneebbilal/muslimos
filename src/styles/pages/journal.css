@@ -1,0 +1,145 @@
+/* Journal page (jr-). Tokens only, see src/styles/ui.css. */
+
+.jr-layout {
+  display: grid;
+  gap: 28px;
+}
+@media (min-width: 1024px) {
+  .jr-layout {
+    grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+    gap: 36px;
+    align-items: start;
+  }
+  .jr-side { position: sticky; top: 28px; }
+}
+
+/* Composer */
+.jr-composer form { display: grid; gap: 16px; }
+@media (max-width: 560px) {
+  .jr-composer.pad-lg { padding: 18px; }
+}
+.jr-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.jr-prompt {
+  margin: -8px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.35;
+  color: var(--ink-1);
+}
+.jr-textarea { min-height: 140px; font-size: 1rem; }
+.jr-field { display: grid; gap: 8px; }
+.jr-field .ui-chip { min-height: 34px; }
+.jr-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 4px;
+}
+.jr-note { font-size: 0.8rem; color: var(--ink-3); }
+
+/* Entries */
+.jr-entries-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.jr-count { font-size: 0.85rem; }
+
+.jr-day + .jr-day { margin-top: 22px; }
+.jr-day-label {
+  margin: 0 0 10px;
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-text);
+}
+
+.jr-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 20px;
+  position: relative;
+}
+.jr-timeline::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--line-strong);
+}
+.jr-entry {
+  position: relative;
+  padding: 14px 16px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-1);
+}
+.jr-entry + .jr-entry { margin-top: 10px; }
+.jr-entry::before {
+  content: '';
+  position: absolute;
+  left: -20px;
+  top: 20px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 3px solid var(--accent);
+}
+.jr-entry-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.jr-entry-meta time {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-right: 2px;
+}
+.jr-delete { margin-left: auto; color: var(--ink-3); }
+.jr-delete:hover { color: var(--rose); }
+.jr-entry-text {
+  margin: 8px 0 0;
+  font-size: 0.98rem;
+  line-height: 1.65;
+  color: var(--ink-1);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 68ch;
+}
+
+/* Delete confirm */
+.jr-confirm-quote {
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-left: 3px solid var(--line-strong);
+  background: var(--surface-2);
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--ink-2);
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.jr-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-width: 560px) { .jr-confirm-actions > * { flex: 1; } }

@@ -1,6 +1,9 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { calculateQibla } from '../utils/qiblaCalc';
+import React, { useEffect, useRef, useState } from 'react';
+import { calculateQibla, distanceToKaaba, cardinalFor } from '../utils/qiblaCalc';
+import { formatHomeLocation } from '../utils/homePageUtils';
 import { logError } from '../utils/logger';
+import { Page, PageHeader, Card, Button, cx } from './ui';
+import '../styles/pages/prayer.css';
 
 function normalizeDegrees(value) {
   return ((value % 360) + 360) % 360;
@@ -40,16 +43,97 @@ function headingFromOrientation(event) {
   return normalizeDegrees(heading + getScreenAngle());
 }
 
-export default function Qibla({ location }) {
+const hasOrientationApi = () => typeof window !== 'undefined' && 'DeviceOrientationEvent' in window;
+const needsPermission = () => hasOrientationApi() && typeof window.DeviceOrientationEvent.requestPermission === 'function';
+
+const polar = (r, deg) => {
+  const rad = (deg - 90) * (Math.PI / 180);
+  return [r * Math.cos(rad), r * Math.sin(rad)];
+};
+
+function starPoints(points, outer, inner, offset = 0) {
+  const out = [];
+  for (let i = 0; i < points * 2; i += 1) {
+    const [x, y] = polar(i % 2 ? inner : outer, offset + (i * 180) / points);
+    out.push(`${x.toFixed(2)},${y.toFixed(2)}`);
+  }
+  return out.join(' ');
+}
+
+const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
+const CARDINALS = [['N', 0], ['E', 90], ['S', 180], ['W', 270]];
+const FACE_R = 176;
+
+/** Static compass rose; rotates with the device heading when a sensor is live. */
+function CompassDial({ bearing, heading, live, aligned }) {
+  const [kx, ky] = polar(FACE_R, bearing);
+  return (
+    <div className={cx('qb-compass', aligned && 'aligned')}>
+      <svg viewBox="-200 -200 400 400" role="img" aria-label={`Compass: the Qibla is ${Math.round(bearing)} degrees from north`}>
+        {live && <path className="qb-lubber" d="M0 -186 L-8 -199 L8 -199 Z" />}
+        <g transform={`rotate(${-heading})`}>
+          <circle className="qb-face" r={FACE_R} />
+          {TICKS.map((deg) => {
+            const major = deg % 30 === 0;
+            const [x1, y1] = polar(FACE_R - 4, deg);
+            const [x2, y2] = polar(major ? FACE_R - 20 : FACE_R - 12, deg);
+            return <line key={deg} className={cx('qb-tick', major && 'major')} x1={x1} y1={y1} x2={x2} y2={y2} />;
+          })}
+          {TICKS.filter((d) => d % 30 === 0 && d % 90 !== 0).map((deg) => {
+            const [x, y] = polar(FACE_R - 32, deg);
+            return <text key={deg} className="qb-deg" x={x} y={y} textAnchor="middle" dominantBaseline="central">{deg}</text>;
+          })}
+          {CARDINALS.map(([label, deg]) => {
+            const [x, y] = polar(FACE_R - 36, deg);
+            return <text key={label} className={cx('qb-cardinal', label === 'N' && 'north')} x={x} y={y} textAnchor="middle" dominantBaseline="central">{label}</text>;
+          })}
+          <circle className="qb-face-inner" r={FACE_R - 56} />
+          <circle className="qb-ring" r={FACE_R - 64} />
+          <polygon className="qb-star-b" points={starPoints(4, 88, 88 * Math.SQRT1_2, 0)} />
+          <polygon className="qb-star-b" points={starPoints(4, 88, 88 * Math.SQRT1_2, 45)} />
+          <polygon className="qb-star-a" points={starPoints(8, 70, 30)} />
+          <g transform={`rotate(${bearing})`}>
+            <line className="qb-needle-tail" x1="0" y1="0" x2="0" y2="34" />
+            <line className="qb-needle" x1="0" y1="0" x2="0" y2={-(FACE_R - 18)} />
+          </g>
+          <circle className="qb-hub" r="8" />
+          <g transform={`translate(${kx} ${ky}) rotate(${heading})`}>
+            <circle className="qb-kaaba-halo" r="17" />
+            <rect className="qb-kaaba" x="-8" y="-8" width="16" height="16" rx="1.5" />
+            <rect className="qb-kaaba-band" x="-8" y="-4" width="16" height="2.6" />
+          </g>
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+const STATUS_COPY = {
+  unsupported: 'This device has no compass sensor. Use the bearing with a physical compass.',
+  'needs-permission': 'Allow motion access to turn the dial with your phone.',
+  waiting: 'Looking for a compass sensor…',
+  'no-data': 'No compass sensor found here. Face the bearing shown using a physical compass or a map.',
+  live: 'Live compass. Turn until the Kaaba marker meets the pointer at the top.',
+  denied: 'Motion access was denied. Allow it in your browser settings, then try again.',
+  error: 'The compass could not be started on this device.',
+};
+
+export default function Qibla({ location, onBack }) {
   const [heading, setHeading] = useState(0);
-  const [compassActive, setCompassActive] = useState(false);
-  const [permissionState, setPermissionState] = useState('idle');
-  const [statusText, setStatusText] = useState('Enable compass access for live Qibla alignment.');
+  const [sensor, setSensor] = useState(() => {
+    if (!hasOrientationApi()) return 'unsupported';
+    return needsPermission() ? 'needs-permission' : 'waiting';
+  });
   const headingRef = useRef(0);
   const listenerRef = useRef(null);
-  const qiblaAngle = calculateQibla(location.lat, location.lng);
-  const relativeQibla = useMemo(() => normalizeDegrees(qiblaAngle - heading), [qiblaAngle, heading]);
-  const aligned = Math.abs(shortestAngleDelta(heading, qiblaAngle)) <= 8;
+
+  const bearing = calculateQibla(location.lat, location.lng);
+  const cardinal = cardinalFor(bearing);
+  const distance = distanceToKaaba(location.lat, location.lng);
+  const live = sensor === 'live';
+  const aligned = live && Math.abs(shortestAngleDelta(heading, bearing)) <= 8;
+  const place = formatHomeLocation(location);
+  const coords = `${Math.abs(location.lat).toFixed(3)}°${location.lat >= 0 ? 'N' : 'S'}, ${Math.abs(location.lng).toFixed(3)}°${location.lng >= 0 ? 'E' : 'W'}`;
 
   function detachListener() {
     if (listenerRef.current) {
@@ -61,24 +145,16 @@ export default function Qibla({ location }) {
 
   function attachListener() {
     detachListener();
-
     const handleOrientation = (event) => {
       const nextHeading = headingFromOrientation(event);
-      if (nextHeading === null) {
-        setStatusText('Move the phone in a gentle figure-eight to calibrate the compass.');
-        return;
-      }
-
-      const smoothedHeading = normalizeDegrees(
-        headingRef.current + shortestAngleDelta(headingRef.current, nextHeading) * 0.22
+      if (nextHeading === null) return; // desktop browsers fire empty events
+      const smoothed = normalizeDegrees(
+        headingRef.current + shortestAngleDelta(headingRef.current, nextHeading) * 0.22,
       );
-      headingRef.current = smoothedHeading;
-      setHeading(smoothedHeading);
-      setCompassActive(true);
-      setPermissionState('granted');
-      setStatusText('Live compass active. Hold the phone flat or upright and turn until the marker aligns.');
+      headingRef.current = smoothed;
+      setHeading(smoothed);
+      setSensor('live');
     };
-
     listenerRef.current = handleOrientation;
     if ('ondeviceorientationabsolute' in window) {
       window.addEventListener('deviceorientationabsolute', handleOrientation, true);
@@ -87,101 +163,99 @@ export default function Qibla({ location }) {
   }
 
   useEffect(() => {
-    if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+    let timer;
+    if (hasOrientationApi() && !needsPermission()) {
       attachListener();
-      setPermissionState('granted');
+      timer = window.setTimeout(() => {
+        setSensor((s) => (s === 'waiting' ? 'no-data' : s));
+      }, 1500);
     }
-
-    const handleOrientationChange = () => {
-      if (compassActive) {
-        setStatusText('Orientation changed. Re-align the phone for an updated heading.');
-      }
-    };
-
-    window.addEventListener('orientationchange', handleOrientationChange);
-    window.screen?.orientation?.addEventListener?.('change', handleOrientationChange);
-
     return () => {
+      window.clearTimeout(timer);
       detachListener();
-      window.removeEventListener('orientationchange', handleOrientationChange);
-      window.screen?.orientation?.removeEventListener?.('change', handleOrientationChange);
     };
-  }, [compassActive]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   async function requestPermission() {
     try {
-      if (!window.DeviceOrientationEvent) {
-        setPermissionState('unsupported');
-        setStatusText('Compass sensors are not available on this device.');
+      const result = await window.DeviceOrientationEvent.requestPermission();
+      if (result !== 'granted') {
+        setSensor('denied');
         return;
       }
-
-      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-        const result = await DeviceOrientationEvent.requestPermission();
-        if (result !== 'granted') {
-          setPermissionState('denied');
-          setStatusText('Compass permission was denied. Allow motion access in browser settings.');
-          return;
-        }
-      }
-
+      setSensor('waiting');
       attachListener();
-      setPermissionState('granted');
     } catch (error) {
       logError('qibla:permission', error);
-      setPermissionState('error');
-      setStatusText('Unable to access the compass on this device.');
+      setSensor('error');
     }
   }
 
+  const showButton = needsPermission() && (sensor === 'needs-permission' || sensor === 'denied' || sensor === 'error');
+  let statusLabel = 'Compass off';
+  if (aligned) statusLabel = 'Facing the Qibla';
+  else if (live) statusLabel = 'Turn to align';
+  else if (sensor === 'waiting') statusLabel = 'Checking sensor';
+
   return (
-    <div className="animate-fade-up qibla-page">
-      <div className="page-title">Qibla Direction</div>
-      <div className="qibla-shell glass-elevated">
-        <div className="qibla-shell-watermark">قِبْلَة</div>
-        <div className="qibla-orbit">
-          <div className="qibla-orbit-ring qibla-orbit-ring-a" />
-          <div className="qibla-orbit-ring qibla-orbit-ring-b" />
-          <div
-            className="qibla-compass glass-card"
-            style={{ transform: `rotate(${-heading}deg)` }}
-          >
-            <div className="qibla-north">N</div>
-            <div
-              className="qibla-arrow"
-              style={{ transform: `translate(-50%, -86%) rotate(${qiblaAngle}deg)` }}
-            />
-            <div className="qibla-core" />
-            <div
-              className="qibla-kaaba"
-              style={{ transform: `translateX(-50%) rotate(${qiblaAngle}deg)` }}
-            >
-              🕋
-            </div>
+    <Page className="qb-page">
+      <PageHeader
+        eyebrow="Today"
+        title="Qibla"
+        titleAr="القبلة"
+        subtitle={`Direction of the Kaaba from ${place}`}
+        onBack={onBack}
+      />
+
+      <div className="qb-layout">
+        <Card className="qb-stage" padding="lg">
+          <CompassDial bearing={bearing} heading={live ? heading : 0} live={live} aligned={aligned} />
+          <div className="qb-readout">
+            <div className="qb-readout-value ui-tabular">{Math.round(bearing)}°<small>{cardinal.short}</small></div>
+            <div className="qb-readout-sub">from true north, clockwise</div>
           </div>
-        </div>
+          <div className={cx('qb-status', live && 'live', aligned && 'aligned')} role="status">{statusLabel}</div>
+        </Card>
 
-        <div className="qibla-degree">{Math.round(qiblaAngle)}°</div>
-        <div className="qibla-sub">from North</div>
-        <div className="qibla-location">{location.label}</div>
-        <div className="qibla-copy" style={{ marginTop: 12 }}>
-          Device heading: {Math.round(heading)}° · Qibla offset: {Math.round(relativeQibla)}°
-        </div>
-
-        {!compassActive ? (
-          <button onClick={requestPermission} className="qibla-cta">
-            {permissionState === 'denied' ? 'Retry Compass Access' : 'Enable Compass'}
-          </button>
-        ) : (
-          <div className="qibla-status" style={aligned ? { color: 'var(--gold-600)', borderColor: 'rgba(201,168,76,0.22)', background: 'rgba(201,168,76,0.08)' } : undefined}>
-            {aligned ? 'Aligned with the Qibla' : 'Turn the phone until the Kaaba marker points straight ahead'}
+        <div className="qb-facts">
+          <div className="qb-fact-grid">
+            <Card>
+              <div className="ui-stat-label">Bearing</div>
+              <div className="ui-stat-value ui-tabular">{bearing.toFixed(1)}°</div>
+              <div className="ui-stat-hint">{cardinal.name}</div>
+            </Card>
+            <Card>
+              <div className="ui-stat-label">Distance</div>
+              <div className="ui-stat-value ui-tabular">{Math.round(distance).toLocaleString('en-US')}<small>km</small></div>
+              <div className="ui-stat-hint">To the Kaaba, Makkah</div>
+            </Card>
           </div>
-        )}
 
-        <div className="qibla-copy">
-          {statusText}
+          <Card>
+            <div className="ui-eyebrow">Your location</div>
+            <div className="qb-place">{place}</div>
+            {place !== formatHomeLocation({ lat: location.lat, lng: location.lng }) && <div className="qb-coords ui-tabular">{coords}</div>}
+          </Card>
+
+          <Card>
+            <div className="ui-eyebrow">Using the compass</div>
+            <p className="qb-sensor-note">{STATUS_COPY[sensor]}</p>
+            {showButton && (
+              <div className="qb-actions">
+                <Button variant="primary" onClick={requestPermission}>
+                  {sensor === 'needs-permission' ? 'Enable compass' : 'Try again'}
+                </Button>
+              </div>
+            )}
+            <ol className="qb-steps">
+              <li>Hold the phone flat, away from metal, magnets and electronics.</li>
+              <li>To calibrate, move it slowly in a figure-eight a few times.</li>
+              <li>Turn your body until the Kaaba marker sits under the pointer at the top.</li>
+            </ol>
+          </Card>
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

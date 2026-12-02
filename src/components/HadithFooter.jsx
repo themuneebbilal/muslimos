@@ -1,4 +1,6 @@
 import React from 'react';
+import { Ornament } from './ui';
+import '../styles/pages/hadith.css';
 
 const FOOTER_HADITH = [
   {
@@ -157,76 +159,13 @@ export default function HadithFooter({ fixed }) {
   const hadith = fixed || FOOTER_HADITH[(new Date().getDate() - 1) % FOOTER_HADITH.length];
 
   return (
-    <div style={{
-      padding: '48px 0 64px',
-      maxWidth: 500,
-      margin: '0 auto',
-      textAlign: 'center',
-    }}>
-      {/* Ornamental divider */}
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        width: 120,
-        margin: '0 auto 32px',
-      }}>
-        <div style={{
-          flex: 1,
-          height: 1,
-          background: 'linear-gradient(90deg, transparent, rgba(201,168,76,0.20))',
-        }} />
-        <div style={{
-          width: 5,
-          height: 5,
-          background: 'rgba(201,168,76,0.20)',
-          transform: 'rotate(45deg)',
-          flexShrink: 0,
-          margin: '0 8px',
-        }} />
-        <div style={{
-          flex: 1,
-          height: 1,
-          background: 'linear-gradient(270deg, transparent, rgba(201,168,76,0.20))',
-        }} />
-      </div>
-
-      {/* Arabic text */}
+    <figure className="hd-footer">
+      <Ornament className="hd-footer-orn" />
       {hadith.arabic && (
-        <div className="font-amiri" style={{
-          fontSize: '1.1rem',
-          color: 'var(--ink-muted)',
-          opacity: 0.6,
-          direction: 'rtl',
-          textAlign: 'center',
-          lineHeight: 2,
-          marginBottom: 12,
-        }}>
-          {hadith.arabic}
-        </div>
+        <p className="hd-footer-ar" lang="ar" dir="rtl">{hadith.arabic}</p>
       )}
-
-      {/* English quote */}
-      <div style={{
-        fontSize: '1.05rem',
-        color: 'var(--ink-muted)',
-        lineHeight: 1.8,
-        fontStyle: 'italic',
-        padding: '0 16px',
-      }}>
-        &ldquo;{hadith.english}&rdquo;
-      </div>
-
-      {/* Reference */}
-      <div style={{
-        fontSize: '0.72rem',
-        color: 'var(--gold)',
-        textTransform: 'uppercase',
-        letterSpacing: 2,
-        marginTop: 12,
-      }}>
-        — {hadith.reference}
-      </div>
-    </div>
+      <blockquote className="hd-footer-en">&ldquo;{hadith.english}&rdquo;</blockquote>
+      <figcaption className="hd-footer-ref">{hadith.reference}</figcaption>
+    </figure>
   );
 }

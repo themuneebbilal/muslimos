@@ -26,9 +26,6 @@ export function formatHomeLocation(location) {
   if (typeof location.lat === 'number' && typeof location.lng === 'number') {
     const lat = formatCoordinate(location.lat, 'N', 'S');
     const lng = formatCoordinate(location.lng, 'E', 'W');
-    if (typeof location.accuracy === 'number' && Number.isFinite(location.accuracy)) {
-      return `${lat}, ${lng} · ±${Math.round(location.accuracy)}m`;
-    }
     return `${lat}, ${lng}`;
   }
   if (location.label) return location.label;

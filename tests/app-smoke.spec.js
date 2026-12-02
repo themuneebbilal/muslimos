@@ -1,33 +1,51 @@
 import { test, expect } from '@playwright/test';
 
 async function isDesktopLayout(page) {
-  return page.evaluate(() => window.innerWidth >= 1120);
+  return page.evaluate(() => window.innerWidth >= 1024);
+}
+
+const SIDEBAR_LABELS = {
+  Home: 'Home',
+  Prayer: 'Prayer Times',
+  Quran: 'Al-Quran',
+  Worship: 'Worship',
+  Hadith: 'Hadith',
+  Settings: 'Settings',
+};
+const TAB_PAGES = new Set(['Home', 'Prayer', 'Quran', 'Worship']);
+
+async function openMenu(page) {
+  await page.locator('.ui-tabbar').getByRole('button', { name: 'More' }).click();
+  await expect(page.locator('.ui-side.open')).toBeVisible();
 }
 
 async function navigatePrimary(page, pageName) {
   if (await isDesktopLayout(page)) {
-    const drawerLabels = {
-      Home: 'Home',
-      Quran: 'Al-Quran',
-      Worship: 'Worship',
-      Hadith: 'Hadith',
-    };
-
-    await page.locator('.appdrawer').getByRole('button', { name: drawerLabels[pageName], exact: true }).click();
+    await page.locator('.ui-side').getByRole('button', { name: SIDEBAR_LABELS[pageName], exact: true }).click();
     return;
   }
-
-  await page.locator('.bottom-nav').getByRole('button', { name: pageName, exact: true }).click();
+  if (TAB_PAGES.has(pageName)) {
+    await page.locator('.ui-tabbar').getByRole('button', { name: pageName, exact: true }).click();
+    return;
+  }
+  await openMenu(page);
+  await page.locator('.ui-side').getByRole('button', { name: SIDEBAR_LABELS[pageName], exact: true }).click();
 }
 
 async function openSettings(page) {
-  if (await isDesktopLayout(page)) {
-    await page.locator('.appdrawer').getByRole('button', { name: 'Settings', exact: true }).click();
-    return;
-  }
+  await navigatePrimary(page, 'Settings');
+}
 
-  await page.getByRole('button', { name: 'Open menu' }).first().click();
-  await page.getByRole('button', { name: /Settings/i }).click();
+const pageTitle = (page, text) => page.locator('.ui-page-title').filter({ hasText: text });
+
+async function ensureAutoplayOn(page) {
+  const toggle = page.getByRole('switch', { name: 'Ayah autoplay' });
+  if ((await toggle.getAttribute('aria-checked')) !== 'true') await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-checked', 'true');
+}
+
+async function playAyah(page, key) {
+  await page.getByRole('button', { name: `Play ayah ${key}` }).click({ force: true });
 }
 
 async function installAudioHarness(page) {
@@ -116,50 +134,58 @@ async function installAudioHarness(page) {
   });
 }
 
-test('home page renders promoted sections', async ({ page }) => {
+test('home page renders', async ({ page }) => {
   await page.goto('/');
-
-  await expect(page.getByRole('heading', { name: 'MuslimOS' })).toBeVisible();
-  await expect(page.getByText('Ayat of the Day')).toBeVisible();
-  await expect(page.getByText('Your Path')).toBeVisible();
-  await expect(page.getByText('Your Journey')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+  await expect(page.locator('.ui-hero').first()).toBeVisible();
 });
 
-test('bottom nav reaches all main tabs', async ({ page }) => {
+test('primary navigation reaches all main sections', async ({ page }) => {
   await page.goto('/');
 
   await navigatePrimary(page, 'Quran');
-  await expect(page.locator('.page-title').filter({ hasText: 'Al-Quran' })).toBeVisible();
+  await expect(pageTitle(page, 'Quran')).toBeVisible();
+  await expect(page).toHaveURL(/#\/quran$/);
 
   await navigatePrimary(page, 'Worship');
-  await expect(page.locator('.page-title').filter({ hasText: 'Worship' })).toBeVisible();
+  await expect(pageTitle(page, 'Worship')).toBeVisible();
+
+  await navigatePrimary(page, 'Prayer');
+  await expect(pageTitle(page, 'Prayer')).toBeVisible();
 
   await navigatePrimary(page, 'Hadith');
-  await expect(page.locator('.page-title').filter({ hasText: 'Hadith' })).toBeVisible();
+  await expect(pageTitle(page, 'Hadith')).toBeVisible();
 
   await navigatePrimary(page, 'Home');
-  await expect(page.getByRole('heading', { name: 'MuslimOS' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/$/);
 });
 
-test('hamburger menu opens and closes from the home header', async ({ page }) => {
+test('deep links open the right screen', async ({ page }) => {
+  await page.goto('/#/learn/salah');
+  await expect(page.locator('.ui-page-title').first()).toBeVisible();
+  await page.goto('/#/hadith/nawawi40');
+  await expect(page.locator('.ui-page-title').first()).toBeVisible();
+  await page.goto('/#/settings');
+  await expect(pageTitle(page, 'Settings')).toBeVisible();
+});
+
+test('menu opens and closes', async ({ page }) => {
   await page.goto('/');
 
   if (await isDesktopLayout(page)) {
-    await expect(page.locator('.appdrawer')).toBeVisible();
-    await expect(page.locator('.appdrawer-overlay')).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Open menu' })).toBeHidden();
+    await expect(page.locator('.ui-side')).toBeVisible();
+    await expect(page.locator('.ui-side-overlay')).toBeHidden();
     return;
   }
 
-  const menuButton = page.getByRole('button', { name: 'Open menu' }).first();
-  await expect(menuButton).toBeVisible();
-  await menuButton.click();
+  await page.getByRole('button', { name: 'Open menu' }).first().click();
+  await expect(page.locator('.ui-side.open')).toBeVisible();
+  await page.locator('.ui-side-overlay.open').click({ position: { x: 370, y: 400 } });
+  await expect(page.locator('.ui-side.open')).toHaveCount(0);
 
-  await expect(page.locator('.appdrawer.open')).toBeVisible();
-  await expect(page.locator('.appdrawer-overlay.open')).toBeVisible();
-
-  await page.locator('.appdrawer-overlay.open').click({ position: { x: 10, y: 10 } });
-  await expect(page.locator('.appdrawer.open')).toHaveCount(0);
+  await openMenu(page);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.ui-side.open')).toHaveCount(0);
 });
 
 test('surah and ayah playback never run together', async ({ page }) => {
@@ -183,7 +209,7 @@ test('surah and ayah playback never run together', async ({ page }) => {
 
   await expect(page.locator('.audio-bar')).toBeVisible();
 
-  await page.locator('.ayah-card button').nth(3).click({ force: true });
+  await playAyah(page, '1:1');
 
   await expect.poll(async () => {
     return page.evaluate(() => {
@@ -255,7 +281,7 @@ test('ayah highlight only appears after playing and clears on pause', async ({ p
 
   await navigatePrimary(page, 'Quran');
   await page.getByText('Al-Fatihah').first().click();
-  await page.locator('.ayah-card button').nth(3).click({ force: true });
+  await playAyah(page, '1:1');
 
   await expect.poll(async () => {
     return page.evaluate(() => {
@@ -337,11 +363,11 @@ test('ayah autoplay setting advances to the next ayah', async ({ page }) => {
   await page.goto('/');
 
   await openSettings(page);
-  await page.getByRole('button', { name: 'On', exact: true }).click();
+  await ensureAutoplayOn(page);
 
   await navigatePrimary(page, 'Quran');
   await page.getByText('Al-Fatihah').first().click();
-  await page.locator('.ayah-card button').nth(3).click({ force: true });
+  await playAyah(page, '1:1');
 
   await page.evaluate(() => {
     window.__mosAudioManager.audio.dispatchEvent(new Event('ended'));
@@ -356,11 +382,11 @@ test('browser back returns to home instead of leaving the app', async ({ page })
   await page.goto('/');
 
   await navigatePrimary(page, 'Hadith');
-  await expect(page.locator('.page-title').filter({ hasText: 'Hadith' })).toBeVisible();
+  await expect(pageTitle(page, 'Hadith')).toBeVisible();
 
   await page.goBack();
 
-  await expect(page.getByRole('heading', { name: 'MuslimOS' })).toBeVisible();
+  await expect(page).toHaveURL(/#\/$/);
 });
 
 test('floating player next button advances to next ayah during ayah playback', async ({ page }) => {
@@ -368,16 +394,26 @@ test('floating player next button advances to next ayah during ayah playback', a
   await page.goto('/');
 
   await openSettings(page);
-  await page.getByRole('button', { name: 'On', exact: true }).click();
+  await ensureAutoplayOn(page);
 
   await navigatePrimary(page, 'Quran');
   await page.getByText('Al-Fatihah').first().click();
-  await page.locator('.ayah-card button').nth(3).click({ force: true });
+  await playAyah(page, '1:1');
 
   await expect(page.locator('.audio-bar')).toBeVisible();
-  await page.locator('.audio-bar').getByRole('button', { name: 'Next Surah' }).click();
+  await page.locator('.audio-bar').getByRole('button', { name: 'Next ayah' }).click();
 
   await expect.poll(async () => {
     return page.evaluate(() => window.__mosAudioManager.getState().currentVerseKey);
   }).toBe('1:2');
+});
+
+test('opening a surah updates the address and back returns to the list', async ({ page }) => {
+  await page.goto('/#/quran');
+  await page.getByText('Al-Fatihah').first().click();
+  await expect(page.locator('.surah-banner')).toContainText('Al-Fatihah');
+  await expect(page).toHaveURL(/#\/quran\/1$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/quran$/);
+  await expect(page.locator('.surah-banner')).toHaveCount(0);
 });

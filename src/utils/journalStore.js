@@ -32,7 +32,7 @@ export function saveJournalEntry(entry) {
     anchor: entry.anchor || 'General',
     createdAt: entry.createdAt || new Date().toISOString(),
   };
-  const next = [nextEntry, ...entries].slice(0, 50);
+  const next = [nextEntry, ...entries].slice(0, 1000);
   safeSetJSON(STORAGE_KEY, next);
   return next;
 }

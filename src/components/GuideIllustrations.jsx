@@ -511,15 +511,9 @@ const ILLUSTRATIONS = {
 export default function GuideIllustration({ type, size = 120, style = {} }) {
   const Component = ILLUSTRATIONS[type] || Standing;
   return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        margin: '0 auto',
-        transform: `scale(${size / 160})`,
-        transformOrigin: 'top center',
-      }}
-    >
+    // The scene is drawn on a 160 viewBox; it scales to fill the frame
+    // (.gi-frame > svg is 100% wide in src/styles/pages/learn.css).
+    <div className="gi-frame" style={{ width: size, height: size }} aria-hidden="true">
       <Component style={style} />
     </div>
   );
