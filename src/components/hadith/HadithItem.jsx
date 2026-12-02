@@ -49,7 +49,11 @@ export default function HadithItem({ hadith, lang = 'en', bookmarked, onToggleBo
 
       <footer className="hd-item-foot">
         <div className="hd-item-ref">
-          <span>{hadith.reference}</span>
+          <span className="hd-item-ref-text">
+            {String(hadith.reference || '').split(/,\s*/).map((part, i, all) => (
+              <span key={i} className="hd-item-ref-part">{part}{i < all.length - 1 ? ', ' : ''}</span>
+            ))}
+          </span>
           {hadith.grade && <Pill tone={gradeTone(hadith.grade)}>{hadith.grade}</Pill>}
         </div>
         <div className="hd-item-actions">

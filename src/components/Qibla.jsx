@@ -100,8 +100,8 @@ function CompassDial({ bearing, heading, live, aligned }) {
           <circle className="qb-hub" r="8" />
           <g transform={`translate(${kx} ${ky}) rotate(${heading})`}>
             <circle className="qb-kaaba-halo" r="14" />
-            <rect className="qb-kaaba" x="-7" y="-7" width="14" height="14" rx="1.5" />
-            <rect className="qb-kaaba-band" x="-7" y="-3.5" width="14" height="2.4" />
+            <rect className="qb-kaaba" x="-6" y="-6" width="12" height="12" rx="1.5" />
+            <rect className="qb-kaaba-band" x="-6" y="-2.8" width="12" height="2.2" />
           </g>
         </g>
       </svg>
@@ -134,6 +134,9 @@ export default function Qibla({ location }) {
   const live = sensor === 'live';
   const aligned = live && Math.abs(shortestAngleDelta(heading, bearing)) <= 8;
   const place = formatHomeLocation(location);
+  // How far to turn from north, and which way: a different reading from the bearing itself.
+  const turnDeg = Math.round(bearing <= 180 ? bearing : 360 - bearing);
+  const turnSide = bearing <= 180 ? 'right' : 'left';
   const coords = `${Math.abs(location.lat).toFixed(3)}°${location.lat >= 0 ? 'N' : 'S'}, ${Math.abs(location.lng).toFixed(3)}°${location.lng >= 0 ? 'E' : 'W'}`;
 
   function detachListener() {
@@ -221,9 +224,9 @@ export default function Qibla({ location }) {
         <div className="qb-facts">
           <div className="qb-fact-grid">
             <Card>
-              <div className="ui-stat-label">Bearing</div>
-              <div className="ui-stat-value ui-tabular">{Math.round(bearing)}°<small>{cardinal.short}</small></div>
-              <div className="ui-stat-hint ui-tabular">Exactly {bearing.toFixed(1)}°</div>
+              <div className="ui-stat-label">Turn from north</div>
+              <div className="ui-stat-value ui-tabular">{turnDeg}°<small>{turnSide}</small></div>
+              <div className="ui-stat-hint ui-tabular">Exact bearing {bearing.toFixed(1)}°</div>
             </Card>
             <Card>
               <div className="ui-stat-label">Distance</div>
@@ -238,7 +241,7 @@ export default function Qibla({ location }) {
             {place !== formatHomeLocation({ lat: location.lat, lng: location.lng }) && <div className="qb-coords ui-tabular">{coords}</div>}
           </Card>
 
-          <Card>
+          <Card className="qb-howto">
             <div className="ui-eyebrow">Using the compass</div>
             <p className="qb-sensor-note">{STATUS_COPY[sensor]}</p>
             {showButton && (
@@ -253,6 +256,9 @@ export default function Qibla({ location }) {
               <li>To calibrate, move it slowly in a figure-eight a few times.</li>
               <li>Turn your body until the Kaaba marker sits under the pointer at the top.</li>
             </ol>
+            <p className="qb-howto-foot">
+              The bearing follows the shortest path over the globe to the Kaaba, measured clockwise from true north.
+            </p>
           </Card>
         </div>
       </div>

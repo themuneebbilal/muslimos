@@ -144,3 +144,10 @@ export function wordIndexFromSegment(verseTiming, segIdx, spokenCount) {
 export const BISMILLAH_AR = 'بِسْمِ اللّهِ الرَّحْمَٰنِ الرَّحِيمِ';
 export const BISMILLAH_UR = 'شروع اللہ کے نام سے جو بڑا مہربان نہایت رحم والا ہے';
 export const BISMILLAH_EN = 'In the name of Allah, the Most Gracious, the Most Merciful';
+
+/** English meaning of a surah name, or '' when it only repeats the transliteration ("Hud / Hud"). */
+const normName = (x) => String(x || '').toLowerCase().replace(/[^a-z]/g, '');
+export function surahMeaning(s) {
+  if (!s) return '';
+  return normName(s.mn) === normName(s.nm) ? '' : s.mn;
+}

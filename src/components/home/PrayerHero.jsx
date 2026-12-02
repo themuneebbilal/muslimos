@@ -14,18 +14,21 @@ export default function PrayerHero({ times, next, countdown, schedule, onOpenSch
   const nextIdx = SLOTS.findIndex((sl) => sl.key === next.name);
   const after = nextIdx >= 0 ? SLOTS[(nextIdx + 1) % SLOTS.length] : null;
   const afterTomorrow = nextIdx === SLOTS.length - 1;
+  // Times never split from their AM/PM on narrow screens.
+  const t = (key) => formatTime(times[key]).replace(/ /g, '\u00a0');
   const facts = [
     {
       label: 'Now',
       value: `${schedule.fromLabel} window`,
-      sub: schedule.currentIdx === -1 ? 'since last night' : `since ${formatTime(times[schedule.fromLabel])}`,
+      sub: schedule.currentIdx === -1 ? 'since last night' : `since ${t(schedule.fromLabel)}`,
     },
     after && {
       label: `After ${next.name}`,
+      short: 'Then',
       value: after.label,
-      sub: afterTomorrow ? `tomorrow, ${formatTime(times[after.key])}` : `at ${formatTime(times[after.key])}`,
+      sub: afterTomorrow ? `tomorrow, ${t(after.key)}` : `at ${t(after.key)}`,
     },
-    { label: 'Daylight', value: dayLength, sub: `Sunset ${formatTime(times.Maghrib)}` },
+    { label: 'Daylight', value: dayLength, sub: `Sunset ${t('Maghrib')}` },
   ].filter(Boolean);
 
   return (
@@ -55,7 +58,14 @@ export default function PrayerHero({ times, next, countdown, schedule, onOpenSch
       <dl className="home-hero-facts">
         {facts.map((f) => (
           <div key={f.label} className="home-hero-fact">
-            <dt>{f.label}</dt>
+            <dt>
+              {f.short ? (
+                <>
+                  <span className="home-fact-long">{f.label}</span>
+                  <span className="home-fact-short" aria-hidden="true">{f.short}</span>
+                </>
+              ) : f.label}
+            </dt>
             <dd className="ui-tabular">
               <strong>{f.value}</strong>
               <span>{f.sub}</span>

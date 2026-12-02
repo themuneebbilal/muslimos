@@ -14,7 +14,9 @@
   margin-bottom: 8px;
 }
 @media (min-width: 1024px) {
-  .hd-top { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; align-items: start; }
+  .hd-top { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 18px; align-items: stretch; }
+  /* Side column ends level with the hero: the library card takes the slack. */
+  .hd-side { grid-template-rows: auto auto 1fr; }
 }
 
 /* Hadith of the day (hero) */
@@ -155,9 +157,27 @@
 .hd-quick-chev { color: var(--ink-4); flex-shrink: 0; }
 .ui-card.hd-quick:hover .hd-quick-chev { color: var(--accent); }
 
-.ui-card.hd-library { display: flex; flex-direction: column; gap: 6px; }
-.hd-library-stats { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 0.86rem; color: var(--ink-3); }
-.hd-library-stats strong { font-family: var(--font-display); font-size: 1.25rem; color: var(--ink-1); margin-right: 4px; }
+.ui-card.hd-library { display: flex; flex-direction: column; gap: 12px; }
+.hd-library-stats {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-top: auto;
+  font-size: 0.84rem;
+  color: var(--ink-3);
+}
+.hd-library-stat { display: flex; flex-direction: column; gap: 0; }
+.hd-library-stats strong { font-family: var(--font-display); font-size: 1.4rem; line-height: 1.2; color: var(--ink-1); }
+.hd-library-note {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
+
 
 /* Collection groups */
 .hd-group { margin-top: 28px; }
@@ -184,13 +204,14 @@
   border-color: var(--line-strong);
 }
 .hd-coll-main {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+  gap: 4px 12px;
   width: 100%;
-  min-height: 128px;
-  padding: 18px 68px 18px 20px;
+  min-height: 112px;
+  padding: 18px 20px;
   border: 0;
   border-radius: inherit;
   background: transparent;
@@ -204,13 +225,18 @@
 .hd-coll.is-locked .hd-coll-ar,
 .hd-coll.is-locked .hd-coll-en { opacity: 0.55; }
 .hd-coll-ar {
+  grid-column: 2;
+  grid-row: 1;
+  text-align: right;
   font-family: var(--font-arabic);
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   font-weight: 700;
   line-height: 1.5;
   color: var(--gold-text);
 }
 .hd-coll-en {
+  grid-column: 1;
+  grid-row: 1;
   font-size: 1rem;
   font-weight: 600;
   color: var(--ink-1);
@@ -221,8 +247,12 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  margin-top: auto;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: end;
   padding-top: 8px;
+  padding-right: 52px;
+  min-height: 44px;
   font-size: 0.8rem;
   color: var(--ink-3);
 }
@@ -234,7 +264,7 @@
 .hd-coll-status.s-queued,
 .hd-coll-status.s-queued_resume { color: var(--gold-text); }
 .hd-coll-status.s-error { color: var(--rose); }
-.hd-coll-dl { position: absolute; top: 14px; right: 14px; }
+.hd-coll-dl { position: absolute; right: 14px; bottom: 14px; }
 
 /* Download control */
 .hd-dl {
@@ -449,7 +479,14 @@ button.hd-dl:active { transform: scale(0.94); }
   font-size: 0.8rem;
   color: var(--ink-3);
 }
+.hd-item-ref-part { white-space: nowrap; }
 .hd-item-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+/* Narrow screens: the reference gets the full width, actions sit on their own row. */
+@media (max-width: 559px) {
+  .hd-item-foot { flex-direction: column; align-items: stretch; gap: 6px; }
+  .hd-item-ref { padding-top: 4px; }
+  .hd-item-actions { justify-content: flex-end; margin-right: -8px; }
+}
 .hd-item-actions .ui-icon-btn.sm { width: 40px; height: 40px; }
 
 /* ── Footer quote (also used under the Quran reader) ─────────── */
@@ -487,5 +524,5 @@ button.hd-dl:active { transform: scale(0.94); }
 @media (max-width: 560px) {
   .hd-daily-ar { font-size: 1.3rem; }
   .hd-daily-en { font-size: 0.95rem; }
-  .hd-coll-main { min-height: 112px; }
+  .hd-coll-main { min-height: 104px; }
 }

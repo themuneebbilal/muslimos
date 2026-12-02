@@ -1,7 +1,7 @@
 import React, { forwardRef } from 'react';
 import { Hero, IconButton } from '../ui';
 import { IconBack, IconBookmark, IconBookmarkFilled, IconPause, IconPlay } from '../Icons';
-import { BISMILLAH_AR, BISMILLAH_EN, BISMILLAH_UR } from './searchIndex';
+import { BISMILLAH_AR, BISMILLAH_EN, BISMILLAH_UR, surahMeaning } from './searchIndex';
 
 /** Calm surah header: the one hero on the reading screen. Keeps class `surah-banner`. */
 const SurahBanner = forwardRef(function SurahBanner({
@@ -36,19 +36,19 @@ const SurahBanner = forwardRef(function SurahBanner({
       <div className="qr-banner-names">
         <div className="qr-banner-ar" lang="ar" dir="rtl">{meta.ar}</div>
         <h1 className="qr-banner-en">{meta.nm}</h1>
-        <div className="qr-banner-mn">{meta.mn}</div>
+        {surahMeaning(meta) && <div className="qr-banner-mn">{meta.mn}</div>}
       </div>
 
       {showBismillah && (
         <div className="qr-bismillah">
-          <span className="qr-bismillah-rule" aria-hidden="true" />
-          <div>
+          <div className="qr-bismillah-line">
+            <span className="qr-bismillah-rule" aria-hidden="true" />
             <div className="qr-bismillah-ar" lang="ar" dir="rtl">{BISMILLAH_AR}</div>
-            <div className="qr-bismillah-tr" dir={lang === 'ur' ? 'rtl' : undefined}>
-              {lang === 'ur' ? BISMILLAH_UR : BISMILLAH_EN}
-            </div>
+            <span className="qr-bismillah-rule" aria-hidden="true" />
           </div>
-          <span className="qr-bismillah-rule" aria-hidden="true" />
+          <div className="qr-bismillah-tr" dir={lang === 'ur' ? 'rtl' : undefined}>
+            {lang === 'ur' ? BISMILLAH_UR : BISMILLAH_EN}
+          </div>
         </div>
       )}
 

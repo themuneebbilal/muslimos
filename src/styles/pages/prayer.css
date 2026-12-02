@@ -225,6 +225,23 @@
 }
 .pt-date-greg { margin-top: 2px; font-size: 0.86rem; color: var(--ink-3); }
 
+/* Day & night markers */
+.pt-night-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 2px; }
+.pt-night-len { font-size: 0.8rem; color: var(--ink-3); }
+.pt-night-list { margin: 0; }
+.pt-night-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+}
+.pt-night-row + .pt-night-row { border-top: 1px solid var(--line); }
+.pt-night-row dt { display: flex; flex-direction: column; min-width: 0; }
+.pt-night-label { font-size: 0.92rem; font-weight: 600; color: var(--ink-1); }
+.pt-night-note { font-size: 0.78rem; color: var(--ink-3); }
+.pt-night-row dd { margin: 0; font-size: 0.95rem; font-weight: 600; color: var(--ink-1); white-space: nowrap; }
+
 /* Method sheet */
 .pt-sheet-intro { margin: -6px 0 14px; font-size: 0.86rem; color: var(--ink-3); }
 .pt-methods { display: grid; gap: 8px; }
@@ -253,7 +270,11 @@
 /* ══ Qibla ═══════════════════════════════════════════════════════ */
 .qb-layout { display: grid; gap: 20px; }
 @media (min-width: 1024px) {
-  .qb-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .qb-layout { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: stretch; }
+  /* The side column ends level with the compass card. */
+  .qb-facts { grid-template-rows: auto auto 1fr; }
+  .qb-howto.ui-card { display: flex; flex-direction: column; }
+  .qb-howto .qb-howto-foot { margin-top: auto; }
 }
 .qb-stage {
   display: flex;
@@ -284,8 +305,11 @@
 .qb-needle-tail { stroke: var(--line-strong); stroke-width: 3; stroke-linecap: round; }
 .qb-hub { fill: var(--accent); stroke: var(--surface); stroke-width: 3; }
 .qb-kaaba-halo { fill: var(--gold); stroke: var(--surface); stroke-width: 2.5; }
-.qb-kaaba { fill: #14110c; }
-.qb-kaaba-band { fill: var(--gold-soft); }
+.qb-kaaba { fill: var(--ink-1); }
+/* Dark: a lifted cube with a bright gold band, so it reads as the Kaaba, not an empty frame. */
+body.dark-mode .qb-kaaba { fill: color-mix(in srgb, var(--ink-1) 30%, var(--surface-sunken)); }
+body.dark-mode .qb-kaaba-halo { stroke: var(--surface-2); }
+.qb-kaaba-band { fill: var(--gold); }
 .qb-lubber { fill: var(--accent); }
 .qb-compass.aligned .qb-needle { stroke: var(--gold); }
 .qb-compass.aligned .qb-lubber { fill: var(--gold); }
@@ -319,7 +343,15 @@
 .qb-fact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .qb-coords { font-size: 0.8rem; color: var(--ink-3); margin-top: 4px; }
 .qb-place { margin-top: 6px; font-weight: 600; font-size: 1rem; color: var(--ink-1); }
-.qb-steps { margin: 10px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 0.9rem; line-height: 1.55; color: var(--ink-2); }
+.qb-steps { list-style: decimal; margin: 12px 0 0; padding-left: 22px; display: grid; gap: 8px; font-size: 0.9rem; line-height: 1.55; color: var(--ink-2); }
 .qb-steps li::marker { color: var(--gold-text); font-weight: 600; }
 .qb-actions { margin-top: 12px; }
+.qb-howto-foot {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+}
 .qb-sensor-note { margin: 8px 0 0; font-size: 0.85rem; line-height: 1.55; color: var(--ink-3); }

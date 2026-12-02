@@ -2,7 +2,7 @@ import React, { memo } from 'react';
 import { IconBookmark, IconBookmarkFilled, IconPlay } from '../Icons';
 import { cx } from '../ui';
 import StarMedallion from './StarMedallion';
-import { SURAH_TEXT } from './searchIndex';
+import { SURAH_TEXT, surahMeaning } from './searchIndex';
 
 export const SurahCard = memo(function SurahCard({ surah: s, isFavorite, isCurrent, onOpen, onToggleFavorite, onPlay }) {
   const hasText = !!SURAH_TEXT[s.n];
@@ -12,7 +12,7 @@ export const SurahCard = memo(function SurahCard({ surah: s, isFavorite, isCurre
         <StarMedallion>{s.n}</StarMedallion>
         <span className="qr-surah-text">
           <span className="qr-surah-name">{s.nm}</span>
-          <span className="qr-surah-mn" title={s.mn}>{s.mn}</span>
+          {surahMeaning(s) && <span className="qr-surah-mn" title={s.mn}>{s.mn}</span>}
           <span className="qr-surah-meta ui-tabular">{s.v} ayahs · {s.type}</span>
         </span>
       </button>
