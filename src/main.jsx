@@ -4,6 +4,7 @@ import './styles/theme.css';
 import './styles/consistency-pass.css';
 import './styles/drawer.css';
 import './styles/performance.css';
+import './styles/ui.css';
 import { logWarn } from './utils/logger';
 
 function validateEnvironment() {

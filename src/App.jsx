@@ -1,10 +1,8 @@
 import React, { Suspense, lazy, useState, useEffect, useCallback, useRef } from 'react';
-import BottomNav from './components/BottomNav';
-import AppDrawer from './components/AppDrawer';
+import { Sidebar, TabBar, TopBar, PAGE_TITLES } from './components/shell/Navigation';
 import HomePage from './components/HomePage';
 import AudioPlayer from './components/AudioPlayer';
 import ErrorBoundary from './components/ErrorBoundary';
-import { IconHamburger, IconBack } from './components/Icons';
 import { calculatePrayerTimes } from './utils/prayerCalc';
 import audioManager from './utils/audioManager';
 import { getSurahAudioUrl } from './utils/quranAudio';
@@ -47,8 +45,10 @@ const RECITERS = [
 
 function RouteFallback() {
   return (
-    <div className="animate-fade-up" style={{ padding: 'var(--sp-8) 0', textAlign: 'center', color: 'var(--text-tertiary)' }}>
-      Loading...
+    <div className="ui-page" aria-busy="true" style={{ paddingTop: 40 }}>
+      <div className="ui-skeleton" style={{ height: 44, width: '40%', marginBottom: 16 }} />
+      <div className="ui-skeleton" style={{ height: 18, width: '60%', marginBottom: 32 }} />
+      <div className="ui-skeleton" style={{ height: 220, borderRadius: 22 }} />
     </div>
   );
 }
@@ -193,10 +193,13 @@ export default function App() {
     go({ page: newPage });
   }
 
+  function handleCalcMethodChange(idx) {
+    setCalcMethodIdx(idx);
+    safeSetItem('mos_calc', idx);
+  }
+
   function toggleCalcMethod() {
-    const next = (calcMethodIdx + 1) % 4;
-    setCalcMethodIdx(next);
-    safeSetItem('mos_calc', next);
+    handleCalcMethodChange((calcMethodIdx + 1) % 4);
   }
 
   function openQuranSurah(num, shouldPushHistory = true, ayah = null) {
@@ -305,106 +308,109 @@ export default function App() {
     </ErrorBoundary>
   );
 
+  const goBack = () => {
+    if (route.collection) go({ page: 'hadith' });
+    else if (route.guide) go({ page: 'learn' });
+    else if (window.history.length > 1 && window.history.state?.mosApp) window.history.back();
+    else go({ page: 'home' });
+  };
+  const backHome = () => go({ page: 'home' });
+
   return (
-    <div className="app" style={{ paddingBottom: hasAudio ? 'calc(140px + env(safe-area-inset-bottom, 0px))' : 'calc(100px + env(safe-area-inset-bottom, 0px))' }}>
-      <AppDrawer
+    <div className={`ui-shell${hasAudio ? ' has-audio' : ''}`}>
+      <Sidebar
         open={drawerOpen}
         onClose={handleCloseDrawer}
         activePage={page}
         onNavigate={handleNavigate}
-        onOpenGuide={handleOpenGuide}
-        onOpenQibla={handleOpenQibla}
-        onOpenCalendar={handleOpenCalendar}
-        onOpenJournal={handleOpenJournal}
         location={location}
-        onOpenSettings={handleOpenSettings}
-        onOpenAbout={handleOpenAbout}
+        calcMethodIdx={calcMethodIdx}
+        theme={theme}
+        onThemeChange={handleThemeChange}
       />
 
-      {page !== 'home' && (
-        <button
-          type="button"
-          className="app-shell-menu"
-          onClick={handleOpenDrawer}
-          aria-label="Open menu"
-        >
-          <IconHamburger size={18} />
-        </button>
-      )}
+      <main className="ui-main">
+        <TopBar
+          page={page}
+          title={PAGE_TITLES[page] || 'MuslimOS'}
+          onBack={goBack}
+          onOpenMenu={handleOpenDrawer}
+        />
 
-      {page === 'home' && renderWithBoundary('HomePage', <HomePage location={location} calcMethodIdx={calcMethodIdx} onNavigate={handleNavigate} theme={theme} onThemeChange={handleThemeChange} onOpenDrawer={handleOpenDrawer} />)}
-      {page !== 'home' && (
-        <Suspense fallback={<RouteFallback />}>
-          {page === 'prayers' && renderWithBoundary('PrayerTimesPage', <PrayerTimesPage location={location} calcMethodIdx={calcMethodIdx} onNavigate={handleNavigate} onToggleCalcMethod={toggleCalcMethod} />)}
-          {page === 'quran' && renderWithBoundary('QuranReader', <QuranReader onPlaySurah={handlePlaySurah} reciter={reciter} reciters={RECITERS} ayahAutoplayEnabled={ayahAutoplay} requestedSurahOpen={requestedSurahOpen} />)}
-          {page === 'worship' && renderWithBoundary('Worship', <Worship onOpenQuranRef={(surah, ayah) => openQuranSurah(surah, true, ayah)} />)}
-          {page === 'hadith' && !activeCollection && (
-            renderWithBoundary('HadithPage', <HadithPage onOpenCollection={handleOpenCollection} />)
-          )}
-          {page === 'hadith' && activeCollection && (
-            renderWithBoundary('HadithCollection', <HadithCollection
-              collectionId={activeCollection}
-              onBack={() => go({ page: 'hadith' })}
-            />)
-          )}
-          {page === 'learn' && !activeGuide && (
-            renderWithBoundary('LearnPage', <LearnPage onOpenGuide={handleOpenGuide} onBack={() => handleNavigate('home')} />)
-          )}
-          {page === 'learn' && activeGuide && (
-            renderWithBoundary('GuideReader', <GuideReader guideId={activeGuide} onBack={() => go({ page: 'learn' })} />)
-          )}
-          {page === 'qibla' && (
-            renderWithBoundary('QiblaPage', <div className="animate-fade-up">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)', padding: 'var(--sp-5) 0 var(--sp-2)' }}>
-                <button className="back-btn" onClick={() => handleNavigate('home')}>
-                  <IconBack size={16} />
-                </button>
-                <div className="page-title" style={{ padding: 0 }}>Qibla Direction</div>
-              </div>
-              <Qibla location={location} />
-            </div>)
-          )}
-          {page === 'settings' && (
-            renderWithBoundary('SettingsPage', <SettingsPage
-              onBack={() => handleNavigate('home')}
-              calcMethodIdx={calcMethodIdx}
-              onToggleCalcMethod={toggleCalcMethod}
-              theme={theme}
-              onThemeChange={handleThemeChange}
-              reciter={reciter}
-              reciters={RECITERS}
-              onReciterChange={handleReciterChange}
-              ayahAutoplay={ayahAutoplay}
-              onAyahAutoplayChange={handleAyahAutoplayChange}
-            />)
-          )}
-          {page === 'about' && (
-            renderWithBoundary('AboutPage', <AboutPage onBack={() => handleNavigate('home')} />)
-          )}
-          {page === 'journal' && (
-            renderWithBoundary('JournalPage', <JournalPage onBack={() => handleNavigate('home')} />)
-          )}
-          {page === 'calendar' && (
-            renderWithBoundary('IslamicCalendarPage', <IslamicCalendarPage location={location} onBack={() => handleNavigate('home')} />)
-          )}
-        </Suspense>
-      )}
+        {page === 'home' && renderWithBoundary('HomePage', <HomePage location={location} calcMethodIdx={calcMethodIdx} onNavigate={handleNavigate} onOpenSurah={(n, a) => openQuranSurah(n, true, a)} />)}
+        {page !== 'home' && (
+          <Suspense fallback={<RouteFallback />}>
+            {page === 'prayers' && renderWithBoundary('PrayerTimesPage', <PrayerTimesPage location={location} calcMethodIdx={calcMethodIdx} onNavigate={handleNavigate} onToggleCalcMethod={toggleCalcMethod} onBack={backHome} />)}
+            {page === 'quran' && renderWithBoundary('QuranReader', <QuranReader onPlaySurah={handlePlaySurah} reciter={reciter} reciters={RECITERS} ayahAutoplayEnabled={ayahAutoplay} requestedSurahOpen={requestedSurahOpen} />)}
+            {page === 'worship' && renderWithBoundary('Worship', <Worship onOpenQuranRef={(surah, ayah) => openQuranSurah(surah, true, ayah)} />)}
+            {page === 'hadith' && !activeCollection && (
+              renderWithBoundary('HadithPage', <HadithPage onOpenCollection={handleOpenCollection} />)
+            )}
+            {page === 'hadith' && activeCollection && (
+              renderWithBoundary('HadithCollection', <HadithCollection
+                collectionId={activeCollection}
+                onBack={() => go({ page: 'hadith' })}
+              />)
+            )}
+            {page === 'learn' && !activeGuide && (
+              renderWithBoundary('LearnPage', <LearnPage onOpenGuide={handleOpenGuide} onBack={backHome} />)
+            )}
+            {page === 'learn' && activeGuide && (
+              renderWithBoundary('GuideReader', <GuideReader guideId={activeGuide} onBack={() => go({ page: 'learn' })} onOpenGuide={handleOpenGuide} />)
+            )}
+            {page === 'qibla' && renderWithBoundary('QiblaPage', <Qibla location={location} onBack={backHome} />)}
+            {page === 'settings' && (
+              renderWithBoundary('SettingsPage', <SettingsPage
+                onBack={backHome}
+                calcMethodIdx={calcMethodIdx}
+                onToggleCalcMethod={toggleCalcMethod}
+                onCalcMethodChange={handleCalcMethodChange}
+                theme={theme}
+                onThemeChange={handleThemeChange}
+                reciter={reciter}
+                reciters={RECITERS}
+                onReciterChange={handleReciterChange}
+                ayahAutoplay={ayahAutoplay}
+                onAyahAutoplayChange={handleAyahAutoplayChange}
+                onOpenAbout={handleOpenAbout}
+              />)
+            )}
+            {page === 'about' && (
+              renderWithBoundary('AboutPage', <AboutPage onBack={backHome} />)
+            )}
+            {page === 'journal' && (
+              renderWithBoundary('JournalPage', <JournalPage onBack={backHome} />)
+            )}
+            {page === 'calendar' && (
+              renderWithBoundary('IslamicCalendarPage', <IslamicCalendarPage location={location} onBack={backHome} />)
+            )}
+          </Suspense>
+        )}
+      </main>
+
       {hasAudio && (
         <AudioPlayer
           currentSurah={audioState.currentSurah}
           isPlaying={audioState.isPlaying}
           progress={audioState.currentTime}
           duration={audioState.duration}
+          playbackMode={audioState.playbackMode}
           onPlayPause={handlePlayPause}
           onClose={handleCloseAudio}
           onNext={handleNextSurah}
           onPrev={handlePrevSurah}
           onSeek={(nextTime) => audioManager.seekTo(nextTime)}
+          onOpenSurah={() => openQuranSurah(audioState.currentSurah)}
           reciter={reciter}
           reciters={RECITERS}
         />
       )}
-      <BottomNav activePage={page} onNavigate={handleNavigate} hasAudio={hasAudio} />
+      <TabBar
+        activePage={page}
+        onNavigate={handleNavigate}
+        onOpenMore={drawerOpen ? handleCloseDrawer : handleOpenDrawer}
+        moreOpen={drawerOpen}
+      />
     </div>
   );
 }
