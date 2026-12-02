@@ -240,7 +240,7 @@ function GuideReaderInner({ guideId, onBack, onOpenGuide }) {
             <div className={`gd-step-head${current.illustration ? ' has-art' : ''}`}>
               {current.illustration && (
                 <div className="gd-art">
-                  <GuideIllustration type={current.illustration} size={160} />
+                  <GuideIllustration type={current.illustration} size={132} />
                 </div>
               )}
               <div className="gd-step-heading">

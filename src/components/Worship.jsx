@@ -11,7 +11,6 @@ import {
 } from './worship/worshipData';
 import '../styles/pages/worship.css';
 
-const PERIOD_LABEL = { morning: 'Morning', evening: 'Evening', night: 'Night' };
 
 function vibrate(pattern) {
   try { navigator.vibrate?.(pattern); } catch { /* not supported */ }
@@ -95,7 +94,7 @@ export default function Worship({ onOpenQuranRef }) {
   return (
     <Page className="wr-page">
       <PageHeader
-        eyebrow={`${PERIOD_LABEL[period]} worship`}
+        eyebrow="Practice"
         title="Worship"
         titleAr="عبادات"
         subtitle="Tasbeeh, daily adhkar and duas for every occasion."
@@ -130,6 +129,9 @@ export default function Worship({ onOpenQuranRef }) {
             onResetSection={resetAdhkarSection}
             onOpenQuranRef={onOpenQuranRef}
           />
+        </div>
+
+        <div className="wr-duas">
           <DuasPanel
             lang={lang}
             suggested={suggestedDuas}

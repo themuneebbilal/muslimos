@@ -6,16 +6,17 @@
 /* ── Layout ───────────────────────────────────────────────────── */
 .wr-layout {
   display: grid;
-  gap: 20px;
+  gap: 28px;
 }
 .wr-side,
-.wr-main {
+.wr-main,
+.wr-duas {
   display: flex;
   flex-direction: column;
   gap: 16px;
   min-width: 0;
 }
-.wr-main { gap: 32px; }
+.wr-duas { gap: 32px; }
 
 @media (min-width: 768px) and (max-width: 1099px) {
   .wr-side {
@@ -24,19 +25,32 @@
     align-items: start;
   }
 }
+/* Desktop: tasbeeh + checklist beside the adhkar list; duas span the full
+   width underneath, so the side column never trails a long blank strip. */
 @media (min-width: 1100px) {
   .wr-layout {
     grid-template-columns: 380px minmax(0, 1fr);
-    gap: 32px;
+    grid-template-areas:
+      'side main'
+      'duas duas';
+    column-gap: 32px;
+    row-gap: 40px;
     align-items: start;
   }
-  .wr-tasbeeh.ui-card { padding: 22px 24px; gap: 12px; }
-  .wr-ring { width: 244px; height: 244px; }
-  .wr-check { min-height: 40px; }
-}
-/* Stick the side column only when it fits the window, so nothing is clipped. */
-@media (min-width: 1100px) and (min-height: 940px) {
-  .wr-side { position: sticky; top: 24px; }
+  .wr-side { grid-area: side; }
+  .wr-main { grid-area: main; }
+  .wr-duas { grid-area: duas; }
+  /* Sticky, but never taller than the window: it scrolls inside itself if
+     the window is short, so no checklist row is ever out of reach. */
+  .wr-side {
+    position: sticky;
+    top: 24px;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    padding: 2px;
+    margin: -2px;
+  }
 }
 
 /* ── Shared heads ─────────────────────────────────────────────── */
@@ -159,12 +173,17 @@
 }
 
 .wr-tasbeeh-modes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
+  width: 100%;
 }
-.wr-tasbeeh-modes .ui-chip { min-height: 34px; }
+.wr-tasbeeh-modes .ui-chip {
+  min-height: 36px;
+  justify-content: center;
+  width: 100%;
+  white-space: nowrap;
+}
 
 .wr-tasbeeh-controls {
   display: flex;
@@ -356,7 +375,7 @@
   display: grid;
   gap: 14px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  align-items: start;
+  align-items: stretch;
 }
 .wr-dua {
   display: flex;
@@ -426,10 +445,13 @@
 .wr-cat-grid {
   display: grid;
   gap: 10px;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  grid-auto-rows: 1fr;
 }
 .ui-card.wr-cat {
   display: flex;
+  height: 100%;
+  min-height: 64px;
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
@@ -483,4 +505,21 @@
 @media (min-width: 1024px) {
   .wr-scroll-anchor,
   .wr-dua { scroll-margin-top: 24px; }
+}
+
+/* ── Desktop sizing (after the base rules so it wins) ────────── */
+@media (min-width: 1100px) {
+  .wr-tasbeeh.ui-card { padding: 20px 22px; gap: 10px; }
+  .wr-ring { width: 196px; height: 196px; }
+  .wr-ring-count { font-size: 3.6rem; }
+  .wr-ring-hint { display: none; }
+  .wr-tasbeeh-controls { padding-top: 10px; }
+  .wr-check { min-height: 36px; }
+  .wr-checklist.ui-card { padding: 18px 20px; }
+  .wr-dua-grid { grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); }
+}
+@media (min-width: 1100px) and (min-height: 1000px) {
+  .wr-ring { width: 236px; height: 236px; }
+  .wr-ring-count { font-size: 4.2rem; }
+  .wr-ring-hint { display: block; }
 }

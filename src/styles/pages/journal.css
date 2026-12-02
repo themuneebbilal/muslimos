@@ -35,7 +35,12 @@
 }
 .jr-textarea { min-height: 140px; font-size: 1rem; }
 .jr-field { display: grid; gap: 8px; }
-.jr-field .ui-chip { min-height: 34px; }
+.jr-chip-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.jr-chip-grid .ui-chip { min-height: 36px; width: 100%; justify-content: center; }
 .jr-actions {
   display: flex;
   align-items: center;
@@ -44,6 +49,15 @@
   padding-top: 4px;
 }
 .jr-note { font-size: 0.8rem; color: var(--ink-3); }
+/* Disabled save: readable as "not yet" in both themes instead of a faded primary. */
+.jr-actions .ui-btn.primary:disabled {
+  opacity: 1;
+  background: var(--surface-3);
+  color: var(--ink-3);
+  border: 1px solid var(--line-strong);
+  box-shadow: none;
+  cursor: not-allowed;
+}
 
 /* Entries */
 .jr-entries-head {

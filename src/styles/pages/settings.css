@@ -6,7 +6,7 @@
 }
 @media (min-width: 1024px) {
   .st-layout {
-    grid-template-columns: 200px minmax(0, 720px);
+    grid-template-columns: 200px minmax(0, 1fr);
     gap: 40px;
     align-items: start;
   }
