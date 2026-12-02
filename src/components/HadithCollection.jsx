@@ -1,25 +1,33 @@
-import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { HADITH_COLLECTIONS } from '../data/hadithCollections';
 import NAWAWI_DATA from '../data/hadith-nawawi.json';
 import { fetchHadith, fetchChapters, mapApiHadith, getCachedCount, downloadCollection, hasIncludedHadith, isFullyDownloaded, loadAllCached, getCollectionDownloadState, subscribeHadithDownloads, removeOfflineCollection } from '../utils/hadithApi';
-import { IconBack, IconShare, IconBookmark, IconBookmarkFilled, IconCheck, IconImage, IconMenu, IconCopy, IconDownload, IconTrash } from './Icons';
-import { shareHadithAsImage, shareText } from '../utils/shareImage';
-import { safeGetItem, safeGetJSON, safeSetItem, safeSetJSON } from '../utils/safeStorage';
+import { IconBookmark, IconCheck, IconDownload, IconHadith, IconTrash } from './Icons';
+import { safeGetJSON, safeSetJSON } from '../utils/safeStorage';
+import { Page, PageHeader, Card, Segmented, SearchField, Chip, Button, Progress, EmptyState } from './ui';
+import HadithItem from './hadith/HadithItem';
+import { readLang, writeLang, writeLastCollection } from './hadith/hadithState';
+import '../styles/pages/hadith.css';
 
-function SkeletonCard() {
+const LANG_OPTIONS = [
+  { value: 'en', label: 'English' },
+  { value: 'ur', label: 'اردو' },
+];
+
+function SkeletonItem() {
   return (
-    <div className="glass-card" style={{ padding: 'var(--sp-5)', marginBottom: 'var(--sp-3)' }}>
-      <div className="skeleton" style={{ width: '30%', height: 12, marginBottom: 'var(--sp-3)' }} />
-      <div className="skeleton" style={{ width: '100%', height: 20, marginBottom: 'var(--sp-2)' }} />
-      <div className="skeleton" style={{ width: '100%', height: 20, marginBottom: 'var(--sp-3)' }} />
-      <div className="skeleton" style={{ width: '80%', height: 14, marginBottom: 'var(--sp-2)' }} />
-      <div className="skeleton" style={{ width: '60%', height: 14 }} />
+    <div className="hd-item hd-item-skeleton" aria-hidden="true">
+      <div className="ui-skeleton" style={{ width: 34, height: 34, borderRadius: 999 }} />
+      <div className="ui-skeleton" style={{ height: 22, marginTop: 18 }} />
+      <div className="ui-skeleton" style={{ height: 22, marginTop: 10, width: '82%', marginLeft: 'auto' }} />
+      <div className="ui-skeleton" style={{ height: 14, marginTop: 18, width: '90%' }} />
+      <div className="ui-skeleton" style={{ height: 14, marginTop: 8, width: '60%' }} />
     </div>
   );
 }
 
 export default function HadithCollection({ collectionId, onBack }) {
-  const [lang, setLang] = useState(() => safeGetItem('mos_lang', 'en'));
+  const [lang, setLang] = useState(readLang);
   const [search, setSearch] = useState('');
   const [bookmarks, setBookmarks] = useState(() => safeGetJSON('mos_bookmarks', []));
 
@@ -29,6 +37,7 @@ export default function HadithCollection({ collectionId, onBack }) {
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState(null);
+  const [notice, setNotice] = useState(null);
   const [chapters, setChapters] = useState([]);
   const [chapterFilter, setChapterFilter] = useState('All');
 
@@ -51,8 +60,19 @@ export default function HadithCollection({ collectionId, onBack }) {
   // Get all bookmarked hadith for saved view
   const [savedHadith, setSavedHadith] = useState([]);
 
-  // Load data on mount
   useEffect(() => subscribeHadithDownloads(() => setDownloadTick((tick) => tick + 1)), []);
+
+  // Remember the last opened collection for "Continue reading" on the library.
+  useEffect(() => {
+    if (collection && !isSaved) writeLastCollection(collection.id);
+  }, [collectionId]);
+
+  // Stay in sync when the language changes elsewhere (Settings).
+  useEffect(() => {
+    const onLang = (e) => setLang(e.detail === 'ur' ? 'ur' : 'en');
+    window.addEventListener('mos:lang', onLang);
+    return () => window.removeEventListener('mos:lang', onLang);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -122,7 +142,7 @@ export default function HadithCollection({ collectionId, onBack }) {
       setPage(p);
       setUsingIncludedFallback(source === 'included');
       if (fallbackError && p === 1) {
-        setError(`Showing starter hadith because the full collection could not be reached.`);
+        setNotice('Showing the starter hadith included in the app because the full collection could not be reached.');
       }
     } catch (e) {
       setError(e.message);
@@ -144,9 +164,10 @@ export default function HadithCollection({ collectionId, onBack }) {
     return () => obs.disconnect();
   }, [hasMore, loading, page, usingIncludedFallback, collectionDownloaded, isSaved, isNawawi]);
 
+  const source = isSaved ? savedHadith : hadithList;
+
   // Filter
   const displayList = useMemo(() => {
-    const source = isSaved ? savedHadith : hadithList;
     let list = source;
     if (chapterFilter !== 'All') {
       list = list.filter(h => h.chapter === chapterFilter);
@@ -160,15 +181,15 @@ export default function HadithCollection({ collectionId, onBack }) {
       );
     }
     return list;
-  }, [isSaved, savedHadith, hadithList, chapterFilter, search]);
+  }, [source, chapterFilter, search]);
 
-  // Chapter list from data
+  // Chapter list from data, with counts
   const chapterOptions = useMemo(() => {
-    const set = new Set();
-    const source = isSaved ? savedHadith : hadithList;
-    source.forEach(h => { if (h.chapter) set.add(h.chapter); });
-    return ['All', ...Array.from(set)];
-  }, [hadithList, savedHadith, isSaved]);
+    const counts = new Map();
+    source.forEach(h => { if (h.chapter) counts.set(h.chapter, (counts.get(h.chapter) || 0) + 1); });
+    return [{ name: 'All', count: source.length }, ...Array.from(counts, ([name, count]) => ({ name, count }))];
+  }, [source]);
+  const showChapters = chapterOptions.length > 2;
 
   function toggleBookmark(id) {
     const updated = bookmarks.includes(id) ? bookmarks.filter(b => b !== id) : [...bookmarks, id];
@@ -176,25 +197,9 @@ export default function HadithCollection({ collectionId, onBack }) {
     safeSetJSON('mos_bookmarks', updated);
   }
 
-  const [openMenu, setOpenMenu] = useState(null);
-
-  // Close menu on outside click
-  useEffect(() => {
-    if (!openMenu) return;
-    const close = () => setOpenMenu(null);
-    document.addEventListener('click', close);
-    return () => document.removeEventListener('click', close);
-  }, [openMenu]);
-
-  async function shareHadith(h) {
-    const text = `${h.arabic}\n\n"${h.english}"\n\n— ${h.reference}`;
-    await shareText(text, h.reference);
-    setOpenMenu(null);
-  }
-
-  async function copyHadithText(text) {
-    try { await navigator.clipboard.writeText(text); } catch {}
-    setOpenMenu(null);
+  function changeLang(next) {
+    setLang(next);
+    writeLang(next);
   }
 
   async function handleDownload() {
@@ -210,6 +215,7 @@ export default function HadithCollection({ collectionId, onBack }) {
       const mapped = all.map(h => mapApiHadith(h, collection.id, collection.nameEn));
       setHadithList(mapped);
       setHasMore(false);
+      setNotice(null);
     } catch (e) {
       setError('Download failed: ' + e.message);
     }
@@ -233,268 +239,195 @@ export default function HadithCollection({ collectionId, onBack }) {
   const fullyDownloaded = collectionDownloaded;
   const isQueued = currentDownloadState?.status === 'queued' || currentDownloadState?.status === 'queued_resume';
   const isPartial = currentDownloadState?.status === 'partial' || (!fullyDownloaded && cachedCount > 0);
+  const dlPct = dlProgress.total > 0 ? Math.min(1, dlProgress.done / dlProgress.total) : 0;
+
+  const downloadLabel = downloading
+    ? `Downloading ${dlProgress.done.toLocaleString()} / ${dlProgress.total.toLocaleString()}`
+    : isQueued
+      ? 'Queued for download'
+      : currentDownloadState?.status === 'error'
+        ? 'Resume download'
+        : isIncluded
+          ? 'Download full collection'
+          : isPartial
+            ? 'Continue download'
+            : 'Download for offline';
+
+  let offlineLine = null;
+  if (collection && cachedCount > 0) {
+    offlineLine = usingIncludedFallback
+      ? `Showing ${includedCount} included hadith while offline`
+      : isBundled || fullyDownloaded
+        ? 'Available offline'
+        : isIncluded
+          ? `${includedCount} starter hadith included in the app`
+          : `${cachedCount.toLocaleString()} cached on this device`;
+  }
+
+  const title = isSaved ? 'Saved hadith' : (collection?.nameEn || 'Hadith');
+  const subtitle = isSaved
+    ? `${bookmarks.length} saved across your collections`
+    : collection?.compiler;
+
+  const chapterNav = showChapters && (
+    <nav className="hd-chapters" aria-label="Chapters">
+      <div className="hd-rail-label">Chapters</div>
+      <div className="hd-chapters-list">
+        {chapterOptions.map(c => (
+          <button
+            key={c.name}
+            type="button"
+            className={`hd-chapter${chapterFilter === c.name ? ' active' : ''}`}
+            aria-current={chapterFilter === c.name ? 'true' : undefined}
+            onClick={() => setChapterFilter(c.name)}
+          >
+            <span className="hd-chapter-name">{c.name === 'All' ? 'All chapters' : c.name}</span>
+            <span className="hd-chapter-count ui-tabular">{c.count}</span>
+          </button>
+        ))}
+      </div>
+    </nav>
+  );
 
   return (
-    <div className="animate-fade-up hadithv2-collection">
-      {/* Header */}
-      <div className="hadithv2-header" style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)', padding: 'var(--sp-5) 0 var(--sp-2)' }}>
-        <button className="back-btn" onClick={onBack}>
-          <IconBack size={16} />
-        </button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          {isSaved ? (
-            <>
-              <div className="font-amiri" style={{ fontSize: 'var(--text-xl)', color: 'var(--emerald-700)', fontWeight: 700 }}>
-                Saved Hadith
-              </div>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
-                {bookmarks.length} bookmarked
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="font-amiri" style={{ fontSize: 'var(--text-xl)', color: 'var(--emerald-700)', fontWeight: 700 }}>
-                {collection?.nameAr}
-              </div>
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
-                {collection?.nameEn} · {collection?.compiler}
-              </div>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Collection info */}
-      {collection && !isSaved && (
-        <div className="glass-surface hadithv2-info" style={{ padding: 'var(--sp-3) var(--sp-4)', marginBottom: 'var(--sp-3)', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <div>
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-tertiary)' }}>
-              {collection.compilerDeath} · {collection.totalHadith.toLocaleString()} hadith
-            </div>
-            {cachedCount > 0 && (
-              <div style={{ fontSize: '0.6rem', color: 'var(--success)', marginTop: 2, display: 'flex', alignItems: 'center', gap: 'var(--sp-1)' }}>
-                {usingIncludedFallback ? (
-                  <><IconCheck size={10} /> Showing {includedCount} included hadith while offline</>
-                ) : isIncluded ? (
-                  <><IconCheck size={10} /> {includedCount} starter hadith included in app</>
-                ) : fullyDownloaded ? (
-                  <><IconCheck size={10} /> Fully available offline</>
-                ) : (
-                  <>{cachedCount} cached locally</>
-                )}
-              </div>
-            )}
-          </div>
-          {/* Download button for API collections */}
-          {!isBundled && !fullyDownloaded && (
-            <button
-              onClick={handleDownload}
-              disabled={downloading || isQueued}
-              className={`pressable hadithv2-download${currentDownloadState?.status === 'error' ? ' hadithv2-download-gold' : ''}`}
-              style={{
-                cursor: downloading ? 'default' : 'pointer',
-                opacity: downloading ? 0.7 : 1,
-              }}
-            >
-              <IconDownload size={12} />
-              {downloading
-                ? `${dlProgress.done} / ${dlProgress.total}`
-                : isQueued
-                  ? 'Queued for Download'
-                  : currentDownloadState?.status === 'error'
-                    ? 'Resume Download'
-                    : isIncluded
-                      ? 'Download Full Collection'
-                    : isPartial
-                      ? 'Continue Download'
-                      : 'Download All'}
-            </button>
-          )}
-          {!isBundled && fullyDownloaded && !isIncluded && (
-            <button
-              onClick={handleRemoveOffline}
-              className="pressable hadithv2-download hadithv2-download-gold"
-              style={{
-                cursor: 'pointer',
-              }}
-            >
-              <IconTrash size={12} />
-              Remove Offline Data
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Download progress bar */}
-      {downloading && (
-        <div style={{ height: 4, background: 'var(--bg-secondary)', borderRadius: 'var(--r-full)', marginBottom: 'var(--sp-3)', overflow: 'hidden' }}>
-          <div style={{
-            height: '100%', borderRadius: 'var(--r-full)',
-            background: 'linear-gradient(90deg, var(--emerald-500), var(--gold-400))',
-            width: `${dlProgress.total > 0 ? Math.min(100, (dlProgress.done / dlProgress.total) * 100) : 0}%`,
-            transition: 'width 0.3s',
-          }} />
-        </div>
-      )}
-
-      {collection?.description && (
-        <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.5, marginBottom: 'var(--sp-3)', padding: '0 var(--sp-1)' }}>
-          {collection.description}
-        </div>
-      )}
-
-      {/* Language toggle */}
-      <div className="sub-tabs" style={{ marginBottom: 'var(--sp-3)' }}>
-        <button className={`sub-tab${lang === 'en' ? ' active' : ''}`} onClick={() => { setLang('en'); safeSetItem('mos_lang', 'en'); }}>English</button>
-        <button className={`sub-tab${lang === 'ur' ? ' active' : ''}`} onClick={() => { setLang('ur'); safeSetItem('mos_lang', 'ur'); }}>{'\u0627\u0631\u062F\u0648'}</button>
-      </div>
-
-      {/* Chapter filter */}
-      {chapterOptions.length > 2 && (
-        <div style={{ display: 'flex', gap: 'var(--sp-2)', overflowX: 'auto', paddingBottom: 'var(--sp-1)', marginBottom: 'var(--sp-3)', WebkitOverflowScrolling: 'touch' }}>
-          {chapterOptions.map(c => (
-            <button
-              key={c}
-              className={`sub-tab${chapterFilter === c ? ' active' : ''}`}
-              style={{ whiteSpace: 'nowrap', padding: '6px 12px', fontSize: 'var(--text-xs)', flexShrink: 0 }}
-              onClick={() => setChapterFilter(c)}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
-      )}
-
-      <input
-        className="search-box"
-        placeholder="Search within this collection..."
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
+    <Page className="hd-page hd-reader">
+      <PageHeader
+        eyebrow={isSaved ? 'Hadith' : 'Hadith collection'}
+        title={title}
+        titleAr={isSaved ? undefined : collection?.nameAr}
+        subtitle={subtitle}
+        onBack={onBack}
       />
 
-      {/* Error message */}
-      {error && (
-        <div className="glass-surface" style={{ padding: 'var(--sp-3) var(--sp-4)', marginBottom: 'var(--sp-3)', color: 'var(--danger)', fontSize: 'var(--text-sm)' }}>
-          {`Error: ${error}`}
-        </div>
-      )}
+      <div className="ui-split hd-split">
+        <aside className="ui-split-side hd-rail" aria-label="Collection tools">
+          {collection && !isSaved && (
+            <Card className="hd-meta">
+              <dl className="hd-meta-stats">
+                <div>
+                  <dt>Hadith</dt>
+                  <dd className="ui-tabular">{collection.totalHadith.toLocaleString()}</dd>
+                </div>
+                <div>
+                  <dt>Compiler died</dt>
+                  <dd className="ui-tabular">{collection.compilerDeath}</dd>
+                </div>
+              </dl>
+              {collection.description && <p className="hd-meta-desc">{collection.description}</p>}
+              {offlineLine && (
+                <p className="hd-meta-offline"><IconCheck size={14} /> {offlineLine}</p>
+              )}
+              {!isBundled && !fullyDownloaded && (
+                <div className="hd-meta-dl">
+                  <Button
+                    variant={currentDownloadState?.status === 'error' ? 'gold' : 'secondary'}
+                    size="sm"
+                    block
+                    onClick={handleDownload}
+                    disabled={downloading || isQueued}
+                  >
+                    <IconDownload size={15} />
+                    {downloadLabel}
+                  </Button>
+                  {downloading && <Progress value={dlPct} label="Download progress" />}
+                </div>
+              )}
+              {!isBundled && fullyDownloaded && !isIncluded && (
+                <Button variant="danger" size="sm" block onClick={handleRemoveOffline}>
+                  <IconTrash size={15} />
+                  Remove offline data
+                </Button>
+              )}
+            </Card>
+          )}
 
-      {/* Watermark */}
-      <div className="font-amiri" style={{
-        position: 'fixed', top: '50%', left: '50%',
-        transform: 'translate(-50%, -50%)',
-        fontSize: '12rem', color: 'var(--gold-400)', opacity: 0.025,
-        pointerEvents: 'none', zIndex: 0, lineHeight: 1,
-      }}>
-        {'\u0627\u0644\u0644\u0647'}
-      </div>
-
-      {/* Hadith list */}
-      {displayList.map(h => {
-        const isBookmarked = bookmarks.includes(h.id);
-        return (
-          <div key={h.id} className="glass-card hadithv2-card" style={{ padding: '18px var(--sp-5)', marginBottom: 'var(--sp-3)', position: 'relative', zIndex: openMenu === h.id ? 60 : 'auto' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--sp-3)', marginBottom: 'var(--sp-3)' }}>
-              <div className="hadithv2-number" style={{
-                width: 30, height: 30, borderRadius: 'var(--r-full)', background: 'var(--emerald-50)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontFamily: "'Amiri', serif", fontSize: 'var(--text-sm)', fontWeight: 700,
-                color: 'var(--emerald-700)', flexShrink: 0,
-              }}>
-                {h.number}
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                {h.chapter && (
-                  <span className="hadithv2-chapter" style={{ fontSize: '0.65rem', color: 'var(--gold-500)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-                    {h.chapter}
-                  </span>
-                )}
-              </div>
-              <div style={{ position: 'relative' }}>
-                <button
-                  onClick={(e) => { e.stopPropagation(); setOpenMenu(openMenu === h.id ? null : h.id); }}
-                  className="pressable"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '2px 6px', color: 'var(--text-tertiary)' }}
-                >
-                  <IconMenu size={18} />
-                </button>
-                {openMenu === h.id && (
-                  <div className="ayah-dropdown" style={{ right: 0, left: 'auto' }} onClick={(e) => e.stopPropagation()}>
-                    <button onClick={() => copyHadithText(h.arabic)}><IconCopy size={14} /> Copy Arabic</button>
-                    <button onClick={() => copyHadithText(h.english)}><IconCopy size={14} /> Copy Translation</button>
-                    <button onClick={() => shareHadith(h)}><IconShare size={14} /> Share Text</button>
-                    <button onClick={() => { shareHadithAsImage(h.arabic, h.english, h.reference, lang); setOpenMenu(null); }}><IconImage size={14} /> Share as Image</button>
-                  </div>
-                )}
-              </div>
+          <Card className="hd-tools">
+            <div className="hd-tools-row">
+              <div className="hd-rail-label" id="hd-lang-label">Translation</div>
+              <Segmented
+                options={LANG_OPTIONS}
+                value={lang}
+                onChange={changeLang}
+                label="Translation language"
+                size="sm"
+              />
             </div>
+            <SearchField
+              value={search}
+              onChange={setSearch}
+              placeholder={isSaved ? 'Search saved hadith' : 'Search this collection'}
+            />
+            <div className="hd-chapters-desktop">{chapterNav}</div>
+          </Card>
+        </aside>
 
-            <div className="arabic-text" style={{ fontSize: 'var(--arabic-sm)', color: 'var(--emerald-700)', marginBottom: 'var(--sp-3)', lineHeight: 2 }}>
-              {h.arabic}
+        <div className="hd-main">
+          {showChapters && (
+            <div className="ui-chips scroll hd-chips" role="group" aria-label="Chapters">
+              {chapterOptions.map(c => (
+                <Chip key={c.name} size="sm" active={chapterFilter === c.name} onClick={() => setChapterFilter(c.name)}>
+                  {c.name === 'All' ? 'All chapters' : c.name}
+                </Chip>
+              ))}
             </div>
+          )}
 
-            {lang === 'en' || !h.urdu ? (
-              <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-                &ldquo;{h.english}&rdquo;
-              </div>
-            ) : (
-              <div className="font-amiri" style={{ fontSize: 'var(--text-base)', color: 'var(--text-secondary)', lineHeight: 1.9, direction: 'rtl', textAlign: 'right' }}>
-                {h.urdu}
-              </div>
+          {notice && <div className="hd-notice" role="status">{notice}</div>}
+          {error && <div className="hd-notice is-error" role="alert">{error}</div>}
+
+          {(search || chapterFilter !== 'All') && displayList.length > 0 && (
+            <p className="hd-count ui-tabular">
+              {displayList.length} hadith{chapterFilter !== 'All' ? ` in ${chapterFilter}` : ''}{search ? ` matching “${search}”` : ''}
+            </p>
+          )}
+
+          <div className="hd-list">
+            {displayList.map(h => (
+              <HadithItem
+                key={h.id}
+                hadith={h}
+                lang={lang}
+                bookmarked={bookmarks.includes(h.id)}
+                onToggleBookmark={toggleBookmark}
+                showChapter={chapterFilter === 'All'}
+              />
+            ))}
+
+            {loading && (
+              <>
+                <SkeletonItem />
+                <SkeletonItem />
+                <SkeletonItem />
+              </>
             )}
-
-            {/* No Urdu note for API hadith */}
-            {lang === 'ur' && !h.urdu && (
-              <div style={{ fontSize: '0.6rem', color: 'var(--text-quaternary)', fontStyle: 'italic', marginTop: 'var(--sp-1)' }}>
-                Urdu translation coming soon
-              </div>
-            )}
-
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 'var(--sp-3)' }}>
-              <div>
-                <div style={{ fontSize: '0.68rem', color: 'var(--text-tertiary)' }}>{h.reference}</div>
-                {h.grade && (
-                  <span className="hadithv2-grade" style={{ fontSize: '0.6rem', color: 'var(--success)', fontWeight: 600 }}>{h.grade}</span>
-                )}
-              </div>
-              <button
-                onClick={() => toggleBookmark(h.id)}
-                className="pressable"
-                style={{
-                  background: 'none', border: 'none', cursor: 'pointer', padding: '2px 6px',
-                  color: isBookmarked ? 'var(--danger)' : 'var(--text-tertiary)',
-                }}
-              >
-                {isBookmarked ? <IconBookmarkFilled size={16} /> : <IconBookmark size={16} />}
-              </button>
-            </div>
           </div>
-        );
-      })}
 
-      {/* Loading skeletons */}
-      {loading && (
-        <>
-          <SkeletonCard />
-          <SkeletonCard />
-          <SkeletonCard />
-        </>
-      )}
+          {/* Infinite scroll sentinel */}
+          {hasMore && !loading && !isSaved && !isNawawi && (
+            <div ref={sentinelRef} className="hd-sentinel" />
+          )}
 
-      {/* Infinite scroll sentinel */}
-      {hasMore && !loading && !isSaved && !isNawawi && (
-        <div ref={sentinelRef} style={{ height: 1 }} />
-      )}
-
-      {/* Empty state */}
-      {!loading && displayList.length === 0 && (
-        <div style={{ textAlign: 'center', padding: 'var(--sp-10) 0', color: 'var(--text-tertiary)', fontSize: 'var(--text-sm)' }}>
-          {isSaved ? 'No bookmarked hadith yet. Tap the bookmark icon on any hadith to save it.'
-           : search ? 'No hadith found matching your search.'
-           : error ? 'Unable to load hadith. Please check your connection.'
-           : 'Loading...'}
+          {!loading && displayList.length === 0 && (
+            isSaved && !search ? (
+              <EmptyState
+                icon={<IconBookmark size={22} />}
+                title="No saved hadith yet"
+                body="Tap the bookmark on any hadith to keep it here."
+              />
+            ) : (
+              <EmptyState
+                icon={<IconHadith size={22} />}
+                title={search ? 'No matches' : error ? 'Could not load hadith' : 'Loading…'}
+                body={search
+                  ? 'No hadith found matching your search.'
+                  : error
+                    ? 'Please check your connection, or download this collection for offline reading.'
+                    : undefined}
+              />
+            )
+          )}
         </div>
-      )}
-    </div>
+      </div>
+    </Page>
   );
 }
