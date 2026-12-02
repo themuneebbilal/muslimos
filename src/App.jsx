@@ -340,7 +340,7 @@ export default function App() {
         {page === 'home' && renderWithBoundary('HomePage', <HomePage location={location} calcMethodIdx={calcMethodIdx} onNavigate={handleNavigate} onOpenSurah={(n, a) => openQuranSurah(n, true, a)} />)}
         {page !== 'home' && (
           <Suspense fallback={<RouteFallback />}>
-            {page === 'prayers' && renderWithBoundary('PrayerTimesPage', <PrayerTimesPage location={location} calcMethodIdx={calcMethodIdx} onNavigate={handleNavigate} onToggleCalcMethod={toggleCalcMethod} onBack={backHome} />)}
+            {page === 'prayers' && renderWithBoundary('PrayerTimesPage', <PrayerTimesPage location={location} calcMethodIdx={calcMethodIdx} onNavigate={handleNavigate} onCalcMethodChange={handleCalcMethodChange} onBack={backHome} />)}
             {page === 'quran' && renderWithBoundary('QuranReader', <QuranReader onPlaySurah={handlePlaySurah} reciter={reciter} reciters={RECITERS} ayahAutoplayEnabled={ayahAutoplay} requestedSurahOpen={requestedSurahOpen} />)}
             {page === 'worship' && renderWithBoundary('Worship', <Worship onOpenQuranRef={(surah, ayah) => openQuranSurah(surah, true, ayah)} />)}
             {page === 'hadith' && !activeCollection && (
