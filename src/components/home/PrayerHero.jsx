@@ -11,6 +11,22 @@ export default function PrayerHero({ times, next, countdown, schedule, onOpenSch
   const pct = Math.round(schedule.progress * 100);
   const dayMin = Math.round((times.Maghrib - times.Sunrise) * 60);
   const dayLength = Number.isFinite(dayMin) ? `${Math.floor(dayMin / 60)}h ${dayMin % 60}m` : '--';
+  const nextIdx = SLOTS.findIndex((sl) => sl.key === next.name);
+  const after = nextIdx >= 0 ? SLOTS[(nextIdx + 1) % SLOTS.length] : null;
+  const afterTomorrow = nextIdx === SLOTS.length - 1;
+  const facts = [
+    {
+      label: 'Now',
+      value: `${schedule.fromLabel} window`,
+      sub: schedule.currentIdx === -1 ? 'since last night' : `since ${formatTime(times[schedule.fromLabel])}`,
+    },
+    after && {
+      label: `After ${next.name}`,
+      value: after.label,
+      sub: afterTomorrow ? `tomorrow, ${formatTime(times[after.key])}` : `at ${formatTime(times[after.key])}`,
+    },
+    { label: 'Daylight', value: dayLength, sub: `Sunset ${formatTime(times.Maghrib)}` },
+  ].filter(Boolean);
 
   return (
     <Hero className="home-hero" aria-labelledby="home-hero-title">
@@ -35,6 +51,18 @@ export default function PrayerHero({ times, next, countdown, schedule, onOpenSch
           </div>
         </div>
       </div>
+
+      <dl className="home-hero-facts">
+        {facts.map((f) => (
+          <div key={f.label} className="home-hero-fact">
+            <dt>{f.label}</dt>
+            <dd className="ui-tabular">
+              <strong>{f.value}</strong>
+              <span>{f.sub}</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
 
       <div className="home-hero-body">
         <div className="home-hero-window">
@@ -73,7 +101,6 @@ export default function PrayerHero({ times, next, countdown, schedule, onOpenSch
           <button type="button" className="home-hero-link" onClick={onOpenSchedule}>
             Full schedule <IconForward size={16} />
           </button>
-          <span className="home-hero-fact ui-tabular">Daylight {dayLength}</span>
         </div>
       </div>
     </Hero>

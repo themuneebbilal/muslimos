@@ -12,7 +12,8 @@ export const SurahCard = memo(function SurahCard({ surah: s, isFavorite, isCurre
         <StarMedallion>{s.n}</StarMedallion>
         <span className="qr-surah-text">
           <span className="qr-surah-name">{s.nm}</span>
-          <span className="qr-surah-meta">{s.mn}<span className="qr-surah-count"> · {s.v} ayahs</span><span className="qr-surah-type"> · {s.type}</span></span>
+          <span className="qr-surah-mn" title={s.mn}>{s.mn}</span>
+          <span className="qr-surah-meta ui-tabular">{s.v} ayahs · {s.type}</span>
         </span>
       </button>
       <div className="qr-surah-side">

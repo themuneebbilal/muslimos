@@ -28,13 +28,13 @@ export default function ContinueReadingCard({ lastRead, onContinue }) {
         <span className="qr-continue-go" aria-hidden="true"><IconForward size={18} /></span>
       </button>
       <div className="qr-continue-foot">
-        <div className="qr-continue-progress">
-          <Progress value={pct} label={`Progress in ${meta.nm}`} />
-          <span className="ui-tabular">{Math.round(pct * 100)}%</span>
+        <div className="qr-continue-labels ui-tabular">
+          <span className="qr-continue-pct"><strong>{Math.round(pct * 100)}%</strong> of {meta.nm} read</span>
+          <span className="qr-continue-khatm">
+            Khatm <strong>{khatm.completedSurahs}</strong> / {khatm.totalSurahs} surahs
+          </span>
         </div>
-        <div className="qr-continue-khatm ui-tabular">
-          Khatm <strong>{khatm.completedSurahs}</strong> / {khatm.totalSurahs} surahs
-        </div>
+        <Progress value={pct} label={`Progress in ${meta.nm}`} className="qr-continue-bar" />
       </div>
     </Hero>
   );
