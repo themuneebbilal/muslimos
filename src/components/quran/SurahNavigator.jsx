@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, SearchField, Sheet, cx } from '../ui';
 import StarMedallion from './StarMedallion';
-import { SURAH_TEXT, filterSurahs } from './searchIndex';
+import { SURAH_TEXT, filterSurahs, surahMeaning } from './searchIndex';
 
 /** Sheet to jump to an ayah in this surah or switch to another surah. */
 export default function SurahNavigator({ open, onClose, meta, onJump, onOpenSurah }) {
@@ -61,7 +61,7 @@ export default function SurahNavigator({ open, onClose, meta, onJump, onOpenSura
             <StarMedallion>{s.n}</StarMedallion>
             <span className="qr-nav-row-body">
               <span className="qr-nav-row-name">{s.nm}</span>
-              <span className="qr-nav-row-sub ui-tabular">{s.mn} · {s.v} ayahs</span>
+              <span className="qr-nav-row-sub ui-tabular">{surahMeaning(s) ? `${s.mn} · ` : ''}{s.v} ayahs</span>
             </span>
             <span className="qr-nav-row-ar" lang="ar" dir="rtl">{s.ar}</span>
           </button>

@@ -1,9 +1,10 @@
 import React from 'react';
 import { IconClock, IconHeart, IconQuran, IconShield } from './Icons';
 import { Card, Hero, IconBadge, Page, PageHeader } from './ui';
+import pkg from '../../package.json';
 import '../styles/pages/about.css';
 
-const VERSION = '1.0.0';
+const VERSION = pkg.version || '1.0.0';
 
 const SECTIONS = [
   {
@@ -69,7 +70,7 @@ export default function AboutPage() {
         ))}
       </div>
 
-      <Card tone="soft" className="ab-footer">
+      <Card className="ab-footer">
         <div className="ab-footer-copy">
           <div className="ab-footer-title">Made by Muneeb Bilal</div>
           <div className="ab-footer-sub">
@@ -80,7 +81,7 @@ export default function AboutPage() {
           {LINKS.map((link) => (
             <a
               key={link.label}
-              className="ui-btn secondary sm"
+              className="ui-btn secondary ab-link"
               href={link.href}
               {...(link.external ? { target: '_blank', rel: 'noreferrer' } : {})}
             >

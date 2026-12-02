@@ -59,6 +59,11 @@ const fmtShort = (d) => d.toLocaleDateString([], { day: 'numeric', month: 'short
 const fmtMonth = (d) => d.toLocaleDateString([], { month: 'short', year: 'numeric' });
 const fmtWeekday = (d) => d.toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
+// Keep hyphenated names ("Laylat al-Raghaib", "mid-Sha'ban") from breaking at the hyphen.
+const NB = (text) => String(text).replace(/-/g, '\u2011');
+// Keep a date phrase on one line ("Dec 2, 2026" never splits).
+const keep = (text) => String(text).replace(/ /g, '\u00a0');
+
 function daysUntilLabel(n) {
   if (n === 0) return 'Today';
   if (n === 1) return 'Tomorrow';
@@ -147,20 +152,20 @@ export default function IslamicCalendarPage({ location }) {
         eyebrow="Practice"
         title="Islamic Calendar"
         titleAr="التَّقْوِيم الهِجْرِي"
-        subtitle={`Today is ${todayHijri.day} ${HIJRI_MONTHS[todayHijri.month - 1]} ${todayHijri.year} AH · ${fmtWeekday(today)}`}
+        subtitle={`Today is ${keep(`${todayHijri.day} ${HIJRI_MONTHS[todayHijri.month - 1]} ${todayHijri.year} AH`)} · ${keep(fmtWeekday(today))}`}
       />
 
       {todayEvent && (
         <Card tone="gold" className="cal-today-event">
           <span className="cal-today-icon" aria-hidden="true"><IconCrescent size={18} /></span>
           <span className="cal-today-copy">
-            <strong>{todayEvent.name}</strong> is today
+            <strong>{NB(todayEvent.name)}</strong> is today
             <span className="cal-today-ar" lang="ar">{todayEvent.nameAr}</span>
           </span>
         </Card>
       )}
 
-      <div className="cal-layout">
+      <div className={`cal-layout${showAll ? ' expanded' : ''}`}>
         <Card className="cal-month" padding="lg">
           <div className="cal-month-head">
             <IconButton label="Previous month" variant="ghost" onClick={() => setOffset((o) => o - 1)}>
@@ -208,7 +213,7 @@ export default function IslamicCalendarPage({ location }) {
 
           {monthEvents.length === 0 && nextAfterView && (
             <p className="cal-month-none">
-              No sacred days this month. Next: <strong>{nextAfterView.name}</strong>
+              No sacred days this month. Next: <strong>{NB(nextAfterView.name)}</strong>
               {' '}on {nextAfterView.day} {HIJRI_MONTHS[nextAfterView.month - 1]}
               <span className="ui-tabular"> ({fmtShort(nextAfterView.date)})</span>.
             </p>
@@ -219,12 +224,16 @@ export default function IslamicCalendarPage({ location }) {
               {monthEvents.map((e) => (
                 <li key={`${e.month}-${e.day}`}>
                   <span className="cal-month-event-day ui-tabular">{e.day}</span>
-                  <span className="cal-month-event-name">{e.name}</span>
+                  <span className="cal-month-event-name">{NB(e.name)}</span>
                   <span className="cal-month-event-greg ui-tabular">{fmtShort(addDays(view.first, e.day - 1))}</span>
                 </li>
               ))}
             </ul>
           )}
+
+          <p className="cal-disclaimer cal-month-foot">
+            Dates are calculated and can differ by a day from local moon sighting.
+          </p>
 
           {offset !== 0 && (
             <div className="cal-back-today">
@@ -248,11 +257,11 @@ export default function IslamicCalendarPage({ location }) {
                 </div>
                 <div className="cal-up-body">
                   <div className="cal-up-top">
-                    <span className="cal-up-name">{e.name}</span>
+                    <span className="cal-up-name">{NB(e.name)}</span>
                     <Pill tone={e.until <= 7 ? 'gold' : 'neutral'}>{daysUntilLabel(e.until)}</Pill>
                   </div>
                   <div className="cal-up-ar" lang="ar">{e.nameAr}</div>
-                  <div className="cal-up-desc">{e.desc}</div>
+                  <div className="cal-up-desc">{NB(e.desc)}</div>
                   <div className="cal-up-greg ui-tabular">{fmtWeekday(e.date)}</div>
                 </div>
               </li>
@@ -266,9 +275,6 @@ export default function IslamicCalendarPage({ location }) {
             </div>
           )}
           </Card>
-          <p className="cal-disclaimer">
-            Dates are calculated and can differ by a day from local moon sighting.
-          </p>
         </section>
       </div>
     </Page>

@@ -29,15 +29,25 @@
   .cal-layout {
     grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: 28px;
-    align-items: start;
+    align-items: stretch;
   }
-  .cal-upcoming { position: sticky; top: 28px; }
+  /* Both cards end on the same line; the month card's footer sits at its bottom. */
+  .cal-month.ui-card { display: flex; flex-direction: column; }
+  .cal-month-foot { margin-top: auto; padding-top: 12px; }
+  .cal-upcoming { display: flex; flex-direction: column; }
+  .cal-up-card.ui-card { flex: 1; display: flex; flex-direction: column; }
+  .cal-up-more { margin-top: auto; }
+  /* When the full list is open the columns size independently. */
+  .cal-layout.expanded { align-items: start; }
+  .cal-layout.expanded .cal-upcoming { position: sticky; top: 28px; }
 }
 .cal-upcoming { min-width: 0; }
 
 /* Month card */
 @media (max-width: 559px) {
-  .cal-month.ui-card.pad-lg { padding: 16px 12px; }
+  .cal-month.ui-card.pad-lg { padding: 16px 10px; }
+  .cal-grid { gap: 3px; }
+  .cal-cell-hijri { font-size: 0.95rem; }
 }
 .cal-month-head {
   display: flex;
@@ -82,8 +92,9 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  min-height: 52px;
-  aspect-ratio: 1 / 1;
+  min-width: 0;
+  aspect-ratio: 1 / 1.08;
+  overflow: hidden;
   border-radius: var(--radius-sm);
   background: var(--surface-2);
   border: 1px solid transparent;
@@ -94,6 +105,10 @@
 }
 .cal-cell.empty { background: transparent; }
 .cal-cell.fri { background: var(--accent-softer); }
+body.dark-mode .cal-cell.fri {
+  background: color-mix(in srgb, var(--accent) 20%, var(--surface-2));
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
 
 .cal-cell-hijri {
   font-size: 1rem;
@@ -102,7 +117,7 @@
 }
 @media (min-width: 768px) { .cal-cell-hijri { font-size: 1.12rem; } }
 .cal-cell-greg {
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   line-height: 1.1;
   color: var(--ink-3);
   white-space: nowrap;
@@ -251,4 +266,4 @@
 .cal-up-desc { font-size: 0.85rem; line-height: 1.45; color: var(--ink-3); }
 .cal-up-greg { margin-top: 4px; font-size: 0.78rem; color: var(--ink-2); }
 
-.cal-disclaimer { margin: 10px 4px 0; font-size: 0.78rem; color: var(--ink-3); }
+.cal-disclaimer { margin: 12px 0 0; font-size: 0.78rem; line-height: 1.45; color: var(--ink-3); }

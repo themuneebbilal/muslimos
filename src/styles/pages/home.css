@@ -388,7 +388,8 @@
 .home-check.is-done .home-check-name { color: var(--accent-ink); }
 .home-check-time { font-size: 0.85rem; color: var(--ink-3); }
 .home-check:disabled .home-check-name { color: var(--ink-3); }
-.home-check:disabled .home-check-box { background: var(--surface-2); border-style: dashed; }
+.home-check:disabled .home-check-box { background: var(--surface-sunken); border-color: var(--line-strong); }
+.home-check:disabled .home-check-time { color: var(--ink-4); }
 
 /* Row 3: continue reading + ayah -------------------------------- */
 .home-continue { display: flex; flex-direction: column; gap: 12px; }
@@ -731,12 +732,14 @@ body.dark-mode .home-dial-kaaba { fill: var(--surface-3); }
 .reduced-motion .home-hero-track > span,
 .reduced-motion .home-ring-fill { transition: none; }
 
-/* Phones: let the hero facts wrap instead of truncating */
+/* Phones: short labels, values may wrap, times stay whole */
+.home-fact-short { display: none; }
 @container home (max-width: 559px) {
   .home-hero-fact { padding: 0 10px; }
-  .home-hero-fact dt,
-  .home-hero-fact strong,
-  .home-hero-fact dd span { white-space: normal; overflow: visible; text-overflow: clip; }
+  .home-fact-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .home-fact-short { display: inline; }
+  .home-hero-fact strong { white-space: normal; overflow: visible; text-overflow: clip; }
+  .home-hero-fact dd span { white-space: nowrap; overflow: visible; text-overflow: clip; }
   .home-hero-fact dt { letter-spacing: 0.06em; }
   .home-hero-fact strong { font-size: 0.95rem; line-height: 1.25; }
   .home-hero-fact dd span { font-size: 0.75rem; }

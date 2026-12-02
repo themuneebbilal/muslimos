@@ -157,3 +157,9 @@
 }
 .jr-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
 @media (max-width: 560px) { .jr-confirm-actions > * { flex: 1; } }
+
+/* Desktop: line the "Your reflections" heading up with the top edge of the composer card. */
+@media (min-width: 1024px) {
+  .jr-entries-head .ui-section-title { line-height: 1.1; }
+  .jr-entries { margin-top: -3px; }
+}

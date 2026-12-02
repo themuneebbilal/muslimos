@@ -150,6 +150,11 @@
     box-shadow: var(--shadow-1);
   }
   .gd-toc > .ui-progress { margin: 8px 8px 12px; }
+  /* Keep the whole list inside the window (it scrolls inside itself if the
+     guide is long) so it never runs past the fold beside a short section. */
+  .gd-toc { max-height: calc(100vh - 160px); scrollbar-width: thin; }
+  .gd-toc .gd-toc-item { min-height: 34px; padding-top: 5px; padding-bottom: 5px; }
+  .gd-toc .gd-toc-num { width: 22px; height: 22px; }
 }
 .gd-toc-head {
   display: flex;
@@ -342,10 +347,7 @@
 }
 .gd-nav .ui-btn { min-height: 46px; padding-left: 18px; padding-right: 18px; }
 .gd-nav .gd-nav-prev:disabled {
-  opacity: 1;
-  color: var(--ink-3);
-  background: var(--surface-2);
-  border: 1px dashed var(--line-strong);
+  opacity: 0.5;
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -357,11 +359,9 @@
     z-index: 20;
     padding: 8px;
     border-radius: var(--radius-lg);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    border: 1px solid var(--line);
-    box-shadow: var(--shadow-3);
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    box-shadow: var(--shadow-3), 0 -12px 24px -12px color-mix(in srgb, var(--ink-1) 18%, transparent);
   }
   .gd-nav .ui-btn { flex: 1; }
 }

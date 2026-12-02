@@ -122,8 +122,17 @@ export default function PrayerTimesPage({ location, calcMethodIdx, onNavigate, o
   const method = CALC_METHODS[calcMethodIdx] || CALC_METHODS[0];
   const nextMeta = PRAYERS.find((p) => p.key === next.name);
 
+  // Night markers from today's times: the night runs from Maghrib to the next Fajr.
+  const nightLen = ((times.Fajr + 24 - times.Maghrib) % 24 + 24) % 24;
+  const nightRows = [
+    { key: 'sunset', label: 'Sunset', note: 'Maghrib begins', time: times.Maghrib },
+    { key: 'midnight', label: 'Islamic midnight', note: 'Midpoint of the night', time: times.Maghrib + nightLen / 2 },
+    { key: 'third', label: 'Last third of the night', note: 'Best time for tahajjud', time: times.Maghrib + (nightLen * 2) / 3 },
+  ];
+  const nightHours = Number.isFinite(nightLen) ? `${Math.floor(nightLen)}h ${Math.round((nightLen % 1) * 60)}m` : '--';
+
   let nowLine = null;
-  if (current?.key === 'Sunrise') nowLine = `Forenoon · Dhuhr begins at ${formatTime(current.endH)}`;
+  if (current?.key === 'Sunrise') nowLine = 'Forenoon · no obligatory prayer until Dhuhr';
   else if (current) nowLine = `${current.key} time until ${formatTime(current.endH)}`;
   else if (beforeFajr) nowLine = 'Isha time continues until Fajr';
 
@@ -195,6 +204,23 @@ export default function PrayerTimesPage({ location, calcMethodIdx, onNavigate, o
             <div className="ui-eyebrow">Today's date</div>
             <div className="pt-date-hijri">{hijri}</div>
             <div className="pt-date-greg">{gregorian}</div>
+          </Card>
+          <Card className="pt-night">
+            <div className="pt-night-head">
+              <div className="ui-eyebrow">Day &amp; night</div>
+              <span className="pt-night-len ui-tabular">Night {nightHours}</span>
+            </div>
+            <dl className="pt-night-list">
+              {nightRows.map((r) => (
+                <div key={r.key} className="pt-night-row">
+                  <dt>
+                    <span className="pt-night-label">{r.label}</span>
+                    <span className="pt-night-note">{r.note}</span>
+                  </dt>
+                  <dd className="ui-tabular">{formatTime(r.time)}</dd>
+                </div>
+              ))}
+            </dl>
           </Card>
           <List className="pt-side-list">
             <ListRow

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { HADITH_COLLECTIONS } from '../data/hadithCollections';
 import NAWAWI_DATA from '../data/hadith-nawawi.json';
-import { IconBookmarkFilled, IconForward, IconHadith, IconStar } from './Icons';
+import { IconBookmarkFilled, IconCollection, IconForward, IconHadith, IconStar } from './Icons';
 import { getCollectionDownloadState, queueCollectionDownload, subscribeHadithDownloads } from '../utils/hadithApi';
 import { safeGetJSON, safeSetJSON } from '../utils/safeStorage';
 import { Page, PageHeader, Hero, Card, IconBadge, Pill, Section, SearchField, EmptyState } from './ui';
@@ -52,8 +52,8 @@ function CollectionCard({ collection: c, state, isOffline, onOpen }) {
         disabled={!canOpen}
         aria-label={`${c.nameEn}, ${c.totalHadith.toLocaleString()} hadith, ${tier.label}${st ? `, ${st}` : ''}`}
       >
-        <span className="hd-coll-ar" lang="ar" dir="rtl">{c.nameAr}</span>
         <span className="hd-coll-en">{c.nameEn}</span>
+        <span className="hd-coll-ar" lang="ar" dir="rtl">{c.nameAr}</span>
         <span className="hd-coll-meta">
           <span className="ui-tabular">{c.totalHadith.toLocaleString()} hadith</span>
           <Pill tone={tier.tone}>{tier.label}</Pill>
@@ -123,6 +123,7 @@ export default function HadithPage({ onOpenCollection }) {
   const kutub = KUTUB_SITTAH.map((id) => HADITH_COLLECTIONS.find((c) => c.id === id)).filter(Boolean);
   const others = HADITH_COLLECTIONS.filter((c) => !KUTUB_SITTAH.includes(c.id));
   const latestSaved = [...bookmarks].reverse().map((id) => NAWAWI_DATA.find((h) => h.id === id)).find(Boolean) || null;
+  const totalHadith = HADITH_COLLECTIONS.reduce((n, c) => n + (c.totalHadith || 0), 0);
   const offlineCount = HADITH_COLLECTIONS.filter((c) => states[c.id]?.status === 'downloaded' || c.bundled).length;
 
   return (
@@ -190,7 +191,7 @@ export default function HadithPage({ onOpenCollection }) {
               {continueTarget && (
                 <Card onClick={() => open(continueTarget.id)} className="hd-quick">
                   <span className="hd-quick-row">
-                    <IconBadge><IconHadith size={18} /></IconBadge>
+                    <IconBadge>{continueTarget.id === 'nawawi40' ? <IconStar size={18} /> : <IconCollection size={18} />}</IconBadge>
                     <span className="hd-quick-body">
                       <span className="hd-quick-eyebrow">{lastCollection ? 'Continue reading' : 'Start here'}</span>
                       <span className="hd-quick-title">{continueTarget.nameEn}</span>
@@ -204,11 +205,13 @@ export default function HadithPage({ onOpenCollection }) {
                 </Card>
               )}
 
-              <Card tone="soft" className="hd-library">
+              <Card className="hd-library">
                 <span className="hd-quick-eyebrow">Your library</span>
                 <span className="hd-library-stats">
-                  <span><strong className="ui-tabular">{HADITH_COLLECTIONS.length}</strong> collections</span>
-                  <span><strong className="ui-tabular">{offlineCount}</strong> available offline</span>
+                  <span className="hd-library-stat"><strong className="ui-tabular">{HADITH_COLLECTIONS.length}</strong> collections</span>
+                  <span className="hd-library-stat"><strong className="ui-tabular">{offlineCount}</strong> offline</span>
+                  <span className="hd-library-stat"><strong className="ui-tabular">{totalHadith.toLocaleString()}</strong> hadith</span>
+                  <span className="hd-library-stat"><strong className="ui-tabular">{bookmarks.length}</strong> saved</span>
                 </span>
               </Card>
             </div>

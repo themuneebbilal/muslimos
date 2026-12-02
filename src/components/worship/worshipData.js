@@ -17,19 +17,25 @@ const SLEEP_ADHKAR = [
   { id: 'sleep_3', a: 'سُبْحَانَ اللَّهِ وَالْحَمْدُ لِلَّهِ وَاللَّهُ أَكْبَرُ', en: 'SubhanAllah, Alhamdulillah, Allahu Akbar.', ur: 'سبحان اللہ، الحمدللہ، اللہ اکبر۔', c: 33, source: 'Sahih al-Bukhari' },
 ];
 
+// Grouped so the list reads in order: prayers first, then daily practices.
 export const CHECKLIST_ITEMS = [
-  { id: 'fajr', label: 'Fajr prayer' },
-  { id: 'morning_adhkar', label: 'Morning adhkar' },
-  { id: 'quran', label: 'Quran reading' },
-  { id: 'dhuhr', label: 'Dhuhr prayer' },
-  { id: 'asr', label: 'Asr prayer' },
-  { id: 'evening_adhkar', label: 'Evening adhkar' },
-  { id: 'maghrib', label: 'Maghrib prayer' },
-  { id: 'isha', label: 'Isha prayer' },
-  { id: 'taraweeh', label: 'Taraweeh (Ramadan)' },
-  { id: 'witr', label: 'Witr prayer' },
-  { id: 'night_adhkar', label: 'Night adhkar' },
-  { id: 'istighfar', label: '100x Istighfar' },
+  { id: 'fajr', label: 'Fajr', group: 'prayers' },
+  { id: 'dhuhr', label: 'Dhuhr', group: 'prayers' },
+  { id: 'asr', label: 'Asr', group: 'prayers' },
+  { id: 'maghrib', label: 'Maghrib', group: 'prayers' },
+  { id: 'isha', label: 'Isha', group: 'prayers' },
+  { id: 'taraweeh', label: 'Taraweeh', group: 'prayers' },
+  { id: 'witr', label: 'Witr', group: 'prayers' },
+  { id: 'morning_adhkar', label: 'Morning adhkar', group: 'practices' },
+  { id: 'quran', label: 'Quran reading', group: 'practices' },
+  { id: 'evening_adhkar', label: 'Evening adhkar', group: 'practices' },
+  { id: 'night_adhkar', label: 'Night adhkar', group: 'practices' },
+  { id: 'istighfar', label: '100x Istighfar', group: 'practices' },
+];
+
+export const CHECKLIST_GROUPS = [
+  { id: 'prayers', label: 'Prayers' },
+  { id: 'practices', label: 'Practices' },
 ];
 
 export function parseCount(value) {
@@ -80,14 +86,37 @@ export const ADHKAR_SECTIONS = {
   night: { id: 'night', label: 'Sleep', title: 'Sleep adhkar', items: SLEEP_ADHKAR },
 };
 
-export function getSuggestedDuas(period) {
+// Arabic without harakat, tatweel, spaces or alef/ya variants, for duplicate checks.
+function normalizeArabic(text = '') {
+  return String(text)
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+    .replace(/\u0649/g, '\u064A')
+    .replace(/[^\u0621-\u064A]/g, '');
+}
+
+/**
+ * Duas for the time of day. `visible` is the adhkar list already on screen:
+ * any dua whose Arabic opens the same way as one of those is skipped, so the
+ * suggestions never repeat what the user just read above.
+ */
+export function getSuggestedDuas(period, visible = []) {
   const day = new Date().getDay();
   const categories = [];
   if (period === 'morning') categories.push('morning_evening', 'forgiveness');
   if (period === 'evening') categories.push('morning_evening', 'protection');
   if (period === 'night') categories.push('sleep', 'forgiveness');
   if (day === 5) categories.push('salah');
-  return DUAS_DATA.filter((category) => categories.includes(category.id)).flatMap((category) => category.duas).slice(0, 4);
+  const seen = visible.map((item) => normalizeArabic(item.a)).filter(Boolean);
+  const isShown = (dua) => {
+    const key = normalizeArabic(dua.arabic).slice(0, 24);
+    return key.length > 8 && seen.some((s) => s.startsWith(key) || key.startsWith(s.slice(0, 24)));
+  };
+  return DUAS_DATA
+    .filter((category) => categories.includes(category.id))
+    .flatMap((category) => category.duas)
+    .filter((dua) => !isShown(dua))
+    .slice(0, 4);
 }
 
 export { DUAS_DATA };

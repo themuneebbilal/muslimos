@@ -18,11 +18,11 @@ import {
   IconCheck,
   IconChevronDown,
   IconClock,
-  IconCollection,
   IconDownload,
   IconFont,
   IconHeart,
   IconLearn,
+  IconLibrary,
   IconMoon,
   IconPlay,
   IconPlus,
@@ -34,6 +34,7 @@ import {
   IconTrash,
   IconVolume,
 } from './Icons';
+import pkg from '../../package.json';
 import '../styles/pages/settings.css';
 
 // Render sheets on <body> so no transformed ancestor can trap their fixed positioning.
@@ -41,7 +42,7 @@ function BodySheet(props) {
   return props.open ? createPortal(<Sheet {...props} />, document.body) : null;
 }
 
-const APP_VERSION = '1.0';
+const APP_VERSION = pkg.version || '1.0.0';
 
 const GROUPS = [
   { id: 'st-prayer', label: 'Prayer' },
@@ -72,7 +73,21 @@ const SIZE_CONTROLS = [
   { key: 'mos_transSize', label: 'Translation', min: 0.8, max: 1.4 },
 ];
 
-const formatMb = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+const SIZE_NAMES = ['Small', 'Medium', 'Large', 'Extra large'];
+
+/** Friendly name for a slider value: the range split into four even bands, plus pixels. */
+function sizeLabel(value, min, max) {
+  const t = (Number(value) - min) / (max - min);
+  const name = SIZE_NAMES[Math.min(SIZE_NAMES.length - 1, Math.max(0, Math.floor(t * SIZE_NAMES.length)))];
+  return `${name} · ${Math.round(Number(value) * 16)}px`;
+}
+
+/** Plain-language storage size: "Nothing stored yet", "120 KB", "3.4 MB". */
+function formatSize(bytes) {
+  if (!bytes) return 'Nothing stored yet';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 function Chevron() {
   return <span className="st-chevron" aria-hidden="true"><IconChevronDown size={16} /></span>;
@@ -312,7 +327,7 @@ export default function SettingsPage({
               <ListRow
                 icon={<IconClock size={18} />}
                 title="Prayer reminders"
-                subtitle="Nudges when a prayer time begins"
+                subtitle={'A gentle nudge when each prayer time\u00A0begins'}
                 trailing={<Toggle checked={notificationsEnabled} onChange={toggleNotifications} label="Prayer reminders" />}
               />
             </List>
@@ -377,7 +392,7 @@ export default function SettingsPage({
                       <label key={ctl.key} className="st-size">
                         <span className="st-size-head">
                           <span>{ctl.label}</span>
-                          <span className="ui-tabular st-size-value">{Number(sizes[ctl.key]).toFixed(1)} rem</span>
+                          <span className="ui-tabular st-size-value">{sizeLabel(sizes[ctl.key], ctl.min, ctl.max)}</span>
                         </span>
                         <input
                           type="range"
@@ -408,18 +423,18 @@ export default function SettingsPage({
             <h2 className="st-group-title" id="st-data-h">Data</h2>
             <List>
               <ListRow
-                icon={<IconCollection size={18} />}
+                icon={<IconLibrary size={18} />}
                 tone="neutral"
                 title="Offline hadith"
                 subtitle="Downloaded collections on this device"
-                trailing={<span className="ui-tabular">{formatMb(offlineBytes)}</span>}
+                trailing={<span className="ui-tabular st-trail">{formatSize(offlineBytes)}</span>}
               />
               <ListRow
                 icon={<IconShield size={18} />}
                 tone="neutral"
                 title="Local data"
                 subtitle="Settings, bookmarks, journal and progress"
-                trailing={<span className="ui-tabular">{formatMb(localBytes)}</span>}
+                trailing={<span className="ui-tabular st-trail">{formatSize(localBytes)}</span>}
               />
               <ListRow
                 icon={<IconDownload size={18} />}
@@ -470,7 +485,7 @@ export default function SettingsPage({
                 tone="rose"
                 title="Clear all app data"
                 subtitle="Removes every setting, bookmark, journal entry and offline download"
-                trailing={<span className="ui-tabular">{keyCount} {keyCount === 1 ? 'key' : 'keys'}</span>}
+                trailing={<span className="ui-tabular st-trail">{keyCount ? formatSize(totalBytes) : 'Nothing stored yet'}</span>}
                 onClick={() => { refreshUsage(); setConfirm('clear'); }}
               />
             </List>
@@ -486,7 +501,7 @@ export default function SettingsPage({
                 icon={<IconHeart size={18} />}
                 title="About MuslimOS"
                 subtitle="Free, no ads, open source"
-                trailing={<><span className="ui-tabular">v{APP_VERSION}</span><Chevron /></>}
+                trailing={<><span className="ui-tabular st-trail">Version {APP_VERSION}</span><Chevron /></>}
                 onClick={onOpenAbout}
               />
             </List>
@@ -526,7 +541,7 @@ export default function SettingsPage({
       >
         <p className="st-confirm-body">
           {confirm === 'clear'
-            ? `This removes about ${formatMb(totalBytes)} from this device, including settings, bookmarks, journal entries and downloaded hadith. Export a backup first if you want to keep them.`
+            ? `This removes ${totalBytes ? `about ${formatSize(totalBytes)}` : 'everything'} from this device, including settings, bookmarks, journal entries and downloaded hadith. Export a backup first if you want to keep them.`
             : 'Your khatm progress, reading streak and last-read position will be cleared. Bookmarks and settings stay.'}
         </p>
         <div className="st-confirm-actions">

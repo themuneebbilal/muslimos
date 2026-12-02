@@ -286,10 +286,10 @@ export default function HomePage({ location, calcMethodIdx, onNavigate, onOpenSu
                   </IconBadge>
                   <div className="home-event-copy">
                     <div className="home-event-name">
-                      {ev.name}
+                      {ev.name.replace(/-/g, '\u2011')}
                       <span className="home-event-ar" lang="ar">{ev.nameAr}</span>
                     </div>
-                    <div className="home-event-desc">{ev.desc}</div>
+                    <div className="home-event-desc">{ev.desc.replace(/-/g, '\u2011')}</div>
                   </div>
                   <span className={`home-event-when ui-tabular${ev.daysUntil <= 0 ? ' is-today' : ''}`}>
                     {formatDaysUntil(ev.daysUntil)}

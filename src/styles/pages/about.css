@@ -69,4 +69,8 @@
 .ab-footer-title { font-weight: 700; color: var(--ink-1); }
 .ab-footer-sub { margin-top: 2px; font-size: 0.85rem; color: var(--ink-3); }
 .ab-links { display: flex; flex-wrap: wrap; gap: 8px; }
-.ab-links .ui-btn { text-decoration: none; }
+.ab-links .ui-btn { text-decoration: none; min-height: 44px; padding-left: 18px; padding-right: 18px; }
+@media (max-width: 559px) {
+  .ab-links { width: 100%; }
+  .ab-links .ui-btn { flex: 1; }
+}

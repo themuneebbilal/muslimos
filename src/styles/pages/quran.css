@@ -426,8 +426,9 @@
     --qr-tr-size: calc(var(--qr-tr, 0.9) * 1.18rem);
   }
 }
-.qr-reading { max-width: var(--reading-max); margin: 0 auto; padding-top: 8px; }
-@media (min-width: 1024px) { .qr-reading { padding-top: 28px; } }
+.qr-reading { max-width: var(--reading-max); margin: 0 auto; padding-top: 20px; }
+/* Desktop: the reading column shares the left edge of every other screen. */
+@media (min-width: 1024px) { .qr-reading { margin: 0; padding-top: 28px; } }
 
 /* Surah header (the one hero) — overrides legacy .surah-banner */
 .qr-banner-wrap { margin-bottom: 18px; }
@@ -502,22 +503,19 @@
   color: var(--hero-ink);
 }
 .qr-banner-mn { margin-top: 2px; font-size: 0.92rem; color: var(--hero-ink-2); }
-.qr-bismillah {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 20px auto 0;
-  max-width: 560px;
-}
-.qr-bismillah > div { flex: 0 1 auto; min-width: 0; }
+.qr-bismillah { margin: 20px auto 0; max-width: 560px; }
+/* Rules flank the Arabic line only; the translation sits clear below. */
+.qr-bismillah-line { display: flex; align-items: center; gap: 14px; }
+.qr-bismillah-line > .qr-bismillah-ar { flex: 0 1 auto; min-width: 0; }
 .qr-bismillah-rule {
   flex: 1 0 20px;
+  max-width: 120px;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(201, 168, 76, 0.55));
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 55%, transparent));
 }
 .qr-bismillah-rule:last-child { transform: scaleX(-1); }
 .qr-bismillah-ar { font-family: var(--font-arabic); font-size: 1.55rem; line-height: 1.8; color: var(--hero-ink); }
-.qr-bismillah-tr { font-size: 0.8rem; color: var(--hero-ink-3); }
+.qr-bismillah-tr { margin-top: 2px; font-size: 0.8rem; color: var(--hero-ink-3); text-wrap: balance; }
 .qr-banner-actions { display: flex; justify-content: center; margin-top: 18px; }
 .qr-banner-play {
   display: inline-flex;
@@ -540,7 +538,7 @@
 @media (max-width: 559px) {
   .qr-banner-ar { font-size: 2.1rem; }
   .qr-banner-en { font-size: 1.35rem; }
-  .qr-bismillah { gap: 8px; }
+  .qr-bismillah-line { gap: 8px; }
   .qr-bismillah-ar { font-size: 1.3rem; }
 }
 
@@ -564,6 +562,7 @@
   height: 0;
 }
 @media (min-width: 1024px) { .qr-bar-wrap { top: 12px; } }
+@media (min-width: 1024px) { .qr-bar { margin: 0 0 0 -12px; } }
 .qr-bar {
   position: relative;
   display: flex;
@@ -705,8 +704,8 @@ body.dark-mode .qr-reader .ayah-card.qr-ayah.menu-open { content-visibility: vis
 }
 .qr-ayah-tools { display: flex; align-items: center; gap: 2px; }
 .qr-tool {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   display: inline-flex;
   align-items: center;
   justify-content: center;

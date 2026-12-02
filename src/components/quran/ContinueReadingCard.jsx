@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Hero, Progress } from '../ui';
 import { IconForward } from '../Icons';
 import { getKhatmData } from '../../utils/khatmTracker';
-import { SURAH_BY_NUM, SURAH_TEXT } from './searchIndex';
+import { SURAH_BY_NUM, SURAH_TEXT, surahMeaning } from './searchIndex';
 
 /** The one hero on the list screen: resume where you left off (or begin). */
 export default function ContinueReadingCard({ lastRead, onContinue }) {
@@ -21,7 +21,7 @@ export default function ContinueReadingCard({ lastRead, onContinue }) {
           <span className="qr-continue-eyebrow">{hasLast ? 'Continue reading' : 'Begin reading'}</span>
           <span className="qr-continue-title">{lastRead?.name || meta.nm}</span>
           <span className="qr-continue-sub ui-tabular">
-            {meta.mn} · Ayah {ayah} of {meta.v}
+            {surahMeaning(meta) ? `${meta.mn} · ` : ''}Ayah {ayah} of {meta.v}
           </span>
         </span>
         <span className="qr-continue-ar" lang="ar" dir="rtl">{meta.ar}</span>
