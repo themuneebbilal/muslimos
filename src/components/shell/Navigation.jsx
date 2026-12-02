@@ -20,7 +20,7 @@ import {
   IconClock,
 } from '../Icons';
 import usePrayerSchedule from '../../hooks/usePrayerSchedule';
-import { formatHomeLocation } from '../../utils/homePageUtils';
+import { placeName } from '../home/homeData';
 import { cx } from '../ui';
 
 export const NAV_GROUPS = [
@@ -189,7 +189,7 @@ export function Sidebar({ open, onClose, activePage, onNavigate, location, calcM
 
         <div className="ui-side-foot">
           <div className="ui-side-foot-meta">
-            <strong>{formatHomeLocation(location)}</strong>
+            <strong>{placeName(location) || 'Your location'}</strong>
             Made for the Ummah
           </div>
           <div className="ui-side-theme" role="radiogroup" aria-label="Theme">

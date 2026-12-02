@@ -1,502 +1,339 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  calculatePrayerTimes,
-  formatTime,
-  getCountdown,
-  getHijriDate,
-  getHijriDateParts,
-  getNextPrayer,
-} from '../utils/prayerCalc';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Page, Card, IconBadge, Pill, Progress, Button, Ornament } from './ui';
+import usePrayerSchedule from '../hooks/usePrayerSchedule';
+import { getHijriDate, getHijriDateParts } from '../utils/prayerCalc';
 import { calculateQibla } from '../utils/qiblaCalc';
-import { getStreakData } from '../utils/streakTracker';
+import { getRecentDays, getStreakData } from '../utils/streakTracker';
 import { getKhatmData } from '../utils/khatmTracker';
 import { getUpcomingEvents } from '../data/islamicCalendar';
+import { GUIDES } from '../data/guides';
+import SURAHS_META from '../data/surahMeta';
 import { safeGetJSON } from '../utils/safeStorage';
+import { formatHomeGregorianDate, getHomeGreeting, getRamadanProgress } from '../utils/homePageUtils';
 import {
   IconCalendar,
-  IconCompass,
+  IconCheck,
   IconCrescent,
+  IconForward,
   IconHadith,
   IconJournal,
   IconLearn,
-  IconPrayer,
   IconQuran,
+  IconShare,
   IconWorship,
 } from './Icons';
+import PrayerHero from './home/PrayerHero';
+import { QiblaCard, TodayChecklist } from './home/HomeRail';
 import {
-  formatHomeLocation,
-  formatHomeGregorianDate,
-  getHomeGreeting,
-  getRamadanProgress,
-} from '../utils/homePageUtils';
-import '../styles/home-promoted.css';
+  DAILY_VERSES,
+  computeSchedule,
+  distanceToKaabaKm,
+  formatDaysUntil,
+  localMinutes,
+  placeName,
+  readPrayerLog,
+  todayKey,
+  writePrayerLog,
+} from './home/homeData';
+import '../styles/pages/home.css';
 
-const DAILY_VERSES = [
-  {
-    a: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا',
-    e: 'For indeed, with hardship comes ease. Indeed, with hardship comes ease.',
-    u: 'بے شک مشکل کے ساتھ آسانی ہے۔ بے شک مشکل کے ساتھ آسانی ہے۔',
-    r: 'Ash-Sharh 94:5-6',
-  },
-  {
-    a: 'وَهُوَ مَعَكُمْ أَيْنَ مَا كُنتُمْ',
-    e: 'And He is with you wherever you are.',
-    u: 'اور وہ تمہارے ساتھ ہے جہاں کہیں بھی تم ہو۔',
-    r: 'Al-Hadid 57:4',
-  },
-  {
-    a: 'فَاذْكُرُونِي أَذْكُرْكُمْ',
-    e: 'So remember Me; I will remember you.',
-    u: 'پس تم مجھے یاد کرو، میں تمہیں یاد رکھوں گا۔',
-    r: 'Al-Baqarah 2:152',
-  },
-  {
-    a: 'ادْعُونِي أَسْتَجِبْ لَكُمْ',
-    e: 'Call upon Me; I will respond to you.',
-    u: 'مجھ سے دعا کرو، میں تمہاری دعا قبول کروں گا۔',
-    r: 'Ghafir 40:60',
-  },
+const SHORTCUTS = [
+  { id: 'worship', title: 'Dhikr & Tasbeeh', sub: 'Counter, morning and evening adhkar', tone: 'accent', Icon: IconWorship },
+  { id: 'hadith', title: 'Hadith', sub: 'Kutub al-Sittah and more collections', tone: 'gold', Icon: IconHadith },
+  { id: 'learn', title: 'Learn', sub: 'Step-by-step guides for worship', tone: 'sky', Icon: IconLearn, meta: `${GUIDES.length} guides` },
+  { id: 'journal', title: 'Journal', sub: 'How was your day? Tap to reflect', tone: 'rose', Icon: IconJournal },
 ];
 
-const PRAYER_ORDER = [
-  { key: 'Fajr', label: 'Fajr' },
-  { key: 'Sunrise', label: 'Rise' },
-  { key: 'Dhuhr', label: 'Dhuhr' },
-  { key: 'Asr', label: 'Asr' },
-  { key: 'Maghrib', label: 'Maghr' },
-  { key: 'Isha', label: 'Isha' },
-];
-
-const HOME_FOLD_ACTIONS = [
-  {
-    id: 'prayers',
-    title: 'Prayer Times',
-    subtitle: 'Next salah, today\'s full schedule, and time windows',
-    tone: 'gold',
-    Icon: IconPrayer,
-  },
-  {
-    id: 'worship',
-    title: 'Tasbeeh',
-    subtitle: 'Dhikr counter, daily adhkar, and worship routines',
-    tone: 'emerald',
-    Icon: IconWorship,
-  },
-  {
-    id: 'journal',
-    title: 'Journal',
-    subtitle: 'Reflect on the day and save personal notes or duas',
-    tone: 'rose',
-    Icon: IconJournal,
-  },
-  {
-    id: 'calendar',
-    title: 'Islamic Calendar',
-    subtitle: 'Hijri month, key dates, and upcoming events',
-    tone: 'emerald',
-    Icon: IconCalendar,
-  },
-];
-
-function HomeIconWrap({ tone = 'gold', children }) {
-  return <div className={`homev2-icon-wrap homev2-icon-wrap-${tone}`}>{children}</div>;
-}
-
-function HomeQiblaNeedle({ angle }) {
+function KhatmRing({ pct }) {
+  const c = 2 * Math.PI * 22;
   return (
-    <div className="homev2-qibla-needle" style={{ transform: `rotate(${angle}deg)` }}>
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 3 16 12 12 21 8 12 12 3z" fill="currentColor" stroke="none" />
-      </svg>
-    </div>
+    <svg className="home-ring" viewBox="0 0 52 52" aria-hidden="true">
+      <circle cx="26" cy="26" r="22" className="home-ring-bg" />
+      <circle
+        cx="26" cy="26" r="22"
+        className="home-ring-fill"
+        strokeDasharray={c}
+        strokeDashoffset={c - (c * pct) / 100}
+      />
+    </svg>
   );
 }
 
-function HomeKaabaMark() {
-  return (
-    <div className="homev2-kaaba-mark" aria-hidden="true">
-      <span className="homev2-kaaba-top" />
-      <span className="homev2-kaaba-body" />
-      <span className="homev2-kaaba-band" />
-    </div>
+export default function HomePage({ location, calcMethodIdx, onNavigate, onOpenSurah }) {
+  const { times, next, countdown, now } = usePrayerSchedule(location, calcMethodIdx, 1000);
+
+  // Minute-level state is re-derived once per minute, not every second.
+  const minuteTick = Math.floor(now / 60000);
+  const schedule = useMemo(
+    () => computeSchedule(times, localMinutes(minuteTick * 60000, location.tz)),
+    [times, minuteTick, location.tz],
   );
-}
 
-function HomeDivider() {
-  return (
-    <div className="homev2-divider" aria-hidden="true">
-      <span className="homev2-divider-line" />
-      <span className="homev2-divider-diamond" />
-      <span className="homev2-divider-line" />
-    </div>
-  );
-}
+  const dayKey = new Date(now).toDateString();
+  const greeting = useMemo(() => getHomeGreeting(), [minuteTick]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gregorianDate = useMemo(() => formatHomeGregorianDate(), [dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hijriDate = useMemo(() => getHijriDate(location), [location, dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const hijriParts = useMemo(() => getHijriDateParts(location), [location, dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ramadan = useMemo(() => getRamadanProgress(hijriParts), [hijriParts]);
+  const city = placeName(location);
 
-export default function HomePage({ location, calcMethodIdx, onNavigate, onOpenDrawer }) {
-  const [times, setTimes] = useState(() =>
-    calculatePrayerTimes(location.lat, location.lng, location.tz, calcMethodIdx)
-  );
-  const [nextPrayer, setNextPrayer] = useState(() => getNextPrayer(times, location.tz));
-  const [countdown, setCountdown] = useState('--:--:--');
+  const qibla = useMemo(() => Math.round(calculateQibla(location.lat, location.lng)) % 360, [location.lat, location.lng]);
+  const distanceKm = useMemo(() => distanceToKaabaKm(location.lat, location.lng), [location.lat, location.lng]);
 
-  useEffect(() => {
-    const prayerTimes = calculatePrayerTimes(location.lat, location.lng, location.tz, calcMethodIdx);
-    setTimes(prayerTimes);
-    setNextPrayer(getNextPrayer(prayerTimes, location.tz));
-  }, [location, calcMethodIdx]);
+  const verse = useMemo(() => {
+    const d = new Date();
+    const dayOfYear = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000);
+    return DAILY_VERSES[dayOfYear % DAILY_VERSES.length];
+  }, [dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    if (!nextPrayer.time) return;
-    setCountdown(getCountdown(nextPrayer.time, location.tz));
-    const interval = setInterval(() => {
-      setCountdown(getCountdown(nextPrayer.time, location.tz));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [nextPrayer]);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const prayerTimes = calculatePrayerTimes(location.lat, location.lng, location.tz, calcMethodIdx);
-      setTimes(prayerTimes);
-      setNextPrayer(getNextPrayer(prayerTimes, location.tz));
-    }, 60000);
-    return () => clearInterval(interval);
-  }, [location, calcMethodIdx]);
-
-  const dayOfYear = useMemo(
-    () => Math.floor((new Date() - new Date(new Date().getFullYear(), 0, 0)) / 86400000),
-    []
-  );
-  const verse = useMemo(() => DAILY_VERSES[dayOfYear % DAILY_VERSES.length], [dayOfYear]);
-
-  const greeting = useMemo(() => getHomeGreeting(), []);
-  const gregorianDate = useMemo(() => formatHomeGregorianDate(), []);
-  const hijriDate = useMemo(() => getHijriDate(location), [location]);
-  const hijriParts = useMemo(() => getHijriDateParts(location), [location]);
-  const ramadanProgress = useMemo(() => getRamadanProgress(hijriParts), [hijriParts]);
-  const qiblaAngle = useMemo(
-    () => Math.round(calculateQibla(location.lat, location.lng)),
-    [location]
-  );
-  const locationLabel = useMemo(() => formatHomeLocation(location), [location]);
-
-  const lastReadInfo = useMemo(() => {
-    return safeGetJSON('mos_lastRead', null);
-  }, []);
-
+  const lastRead = useMemo(() => safeGetJSON('mos_lastRead', null), []);
+  const lastMeta = lastRead?.surah ? SURAHS_META.find((s) => s.n === Number(lastRead.surah)) : null;
   const streak = useMemo(() => getStreakData(), []);
   const khatm = useMemo(() => getKhatmData(), []);
-  const prayerCompletion = useMemo(() => {
-    const now = new Date();
-    const utcMin = now.getUTCHours() * 60 + now.getUTCMinutes();
-    const offset = typeof location.tz === 'number' ? location.tz * 60 : -now.getTimezoneOffset();
-    const currentMinutes = ((utcMin + offset) % 1440 + 1440) % 1440;
-    const completed = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'].filter((name) => {
-      const time = times[name];
-      if (!time && time !== 0) return false;
-      return currentMinutes >= Math.round((time % 24) * 60);
-    }).length;
-    return { completed, total: 5 };
-  }, [times, location.tz]);
+  const week = useMemo(() => getRecentDays(7), [dayKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const weekRead = week.filter((d) => d.read).length;
 
-  const eidEvent = useMemo(() => {
-    const upcoming = getUpcomingEvents(hijriParts.day, hijriParts.month, 8);
-    return (
-      upcoming.find((event) => event.name === 'Eid al-Fitr') ||
-      upcoming.find((event) => event.name === 'Eid al-Adha') ||
-      null
-    );
-  }, [hijriParts]);
+  const upcoming = useMemo(() => getUpcomingEvents(hijriParts.day, hijriParts.month, 3), [hijriParts]);
 
-  const quranTitle = lastReadInfo?.name || 'Al-Quran';
-  const quranContinue =
-    lastReadInfo?.ayah && lastReadInfo?.name
-      ? `Continue: ${lastReadInfo.name} · Ayah ${lastReadInfo.ayah}`
-      : 'Continue your reading journey';
+  // Prayer checklist, stored per local day under mos_prayer_log_<YYYY-MM-DD>.
+  const logKey = todayKey(now);
+  const [prayerLog, setPrayerLog] = useState(() => ({ key: logKey, done: readPrayerLog(logKey) }));
+  useEffect(() => {
+    if (prayerLog.key !== logKey) setPrayerLog({ key: logKey, done: readPrayerLog(logKey) });
+  }, [logKey, prayerLog.key]);
+  const togglePrayer = useCallback((name) => {
+    setPrayerLog((prev) => {
+      const done = prev.done.includes(name) ? prev.done.filter((n) => n !== name) : [...prev.done, name];
+      writePrayerLog(prev.key, done);
+      return { ...prev, done };
+    });
+  }, []);
+
+  const [copied, setCopied] = useState(false);
+  const shareVerse = useCallback(async () => {
+    const text = `${verse.a}\n\n"${verse.e}"\n(Quran, ${verse.r})`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Ayah of the day', text });
+        return;
+      }
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      /* share cancelled or clipboard unavailable */
+    }
+  }, [verse]);
+
+  const lastAyah = Number(lastRead?.ayah) || 1;
+  const readingPct = lastMeta ? Math.min(1, lastAyah / lastMeta.v) : 0;
 
   return (
-    <div className="homev2 animate-fade-up">
-      <header className="homev2-header homev2-reveal-1">
-        <div>
-          <div className="homev2-greeting-row">
-            <span className="homev2-gold-dot" />
-            <span>{greeting}</span>
+    <Page className="home">
+      {/* Row 1: header */}
+      <header className="home-header">
+        <h1 className="home-title">
+          {greeting}
+          <span className="home-title-place">{city ? `in ${city}` : 'Prayer times for your location'}</span>
+        </h1>
+        <div className="home-dates">
+          <div className="home-date-hijri">
+            <IconCrescent size={16} aria-hidden="true" />
+            <span>{hijriDate}</span>
           </div>
-          <h1 className="homev2-brand">MuslimOS</h1>
-          <div className="homev2-city">{locationLabel}</div>
-        </div>
-
-        <div className="homev2-header-right">
-          <button type="button" className="homev2-menu-btn" onClick={onOpenDrawer} aria-label="Open menu">
-            <span className="homev2-menu-lines" aria-hidden="true">
-              <span />
-              <span />
-              <span />
-            </span>
-          </button>
-          <div className="homev2-hijri">{hijriDate}</div>
-          <div className="homev2-gregorian">{gregorianDate}</div>
+          <div className="home-date-greg">{gregorianDate}</div>
         </div>
       </header>
 
-      {ramadanProgress.isRamadan && (
-        <section className="homev2-ramadan glass-card homev2-reveal-2">
-          <div className="homev2-ramadan-copy">
-            <div className="homev2-ramadan-title">Month Progress</div>
-          </div>
-          <div className="homev2-ramadan-progress">
-            <div className="homev2-ramadan-day">{ramadanProgress.day} / 30</div>
-            <div className="homev2-thin-progress">
-              <span style={{ width: `${ramadanProgress.pct}%` }} />
-            </div>
-          </div>
-        </section>
-      )}
+      {/* Row 2: prayer hero + rail */}
+      <div className="home-row home-row-hero">
+        <PrayerHero
+          times={times}
+          next={next}
+          countdown={countdown}
+          schedule={schedule}
+          onOpenSchedule={() => onNavigate('prayers')}
+        />
+        <div className="home-rail">
+          <QiblaCard bearing={qibla} distanceKm={distanceKm} onOpen={() => onNavigate('qibla')} />
+          <TodayChecklist times={times} schedule={schedule} done={prayerLog.done} onToggle={togglePrayer} />
+        </div>
+      </div>
 
-      <section className="homev2-hero-grid homev2-reveal-3">
-        <article className="homev2-prayer-hero homev2-emerald-surface">
-          <div className="homev2-watermark homev2-watermark-bismillah">
-            بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
-          </div>
-
-          <div className="homev2-prayer-hero-inner">
-            <div>
-              <div className="homev2-eyebrow">Next Prayer</div>
-              <div className="homev2-prayer-name">{nextPrayer.name}</div>
-              <div className="homev2-prayer-time">{formatTime(nextPrayer.time)}</div>
-              <div className="homev2-countdown">{countdown}</div>
-              <div className="homev2-remaining">Remaining</div>
-            </div>
-
-            <button
-              type="button"
-              className="homev2-qibla-mini homev2-dark-glass"
-              onClick={() => onNavigate('qibla')}
-            >
-              <div className="homev2-qibla-ring">
-                <span className="homev2-qibla-north">N</span>
-                <span className="homev2-qibla-dot homev2-qibla-dot-top" />
-                <span className="homev2-qibla-dot homev2-qibla-dot-right" />
-                <span className="homev2-qibla-dot homev2-qibla-dot-bottom" />
-                <span className="homev2-qibla-dot homev2-qibla-dot-left" />
-                <HomeKaabaMark />
-                <HomeQiblaNeedle angle={qiblaAngle} />
+      {/* Row 3: Quran + ayah of the day */}
+      <div className="home-row home-row-read">
+        <Card className="home-continue" padding="lg">
+          <div className="home-card-eyebrow">{lastMeta ? 'Continue reading' : 'Start reading'}</div>
+          <div className="home-continue-main">
+            <div className="home-continue-copy">
+              <h2 className="home-continue-title">{lastMeta ? lastMeta.nm : 'Al-Fatihah'}</h2>
+              <div className="home-continue-sub ui-tabular">
+                {lastMeta
+                  ? `Surah ${lastMeta.n} · Ayah ${lastAyah} of ${lastMeta.v}`
+                  : 'Surah 1 · The Opening · 7 ayahs'}
               </div>
-              <div className="homev2-qibla-label">Qibla Direction</div>
-              <div className="homev2-qibla-degree">{qiblaAngle}°</div>
+            </div>
+            <div className="home-continue-ar" lang="ar" aria-hidden="true">
+              {lastMeta ? lastMeta.ar : 'الفاتحة'}
+            </div>
+          </div>
+          {lastMeta ? (
+            <Progress value={readingPct} label="Progress through this surah" className="home-continue-bar" />
+          ) : (
+            <p className="home-continue-hint">
+              Open any surah and your place is saved as you read, so you can pick up here next time.
+            </p>
+          )}
+          <div className="home-continue-foot">
+            <span className="home-continue-khatm ui-tabular">
+              Khatm {khatm.pct}% · {khatm.completedSurahs}/{khatm.totalSurahs} surahs
+            </span>
+            <div className="home-actions">
+              <Button variant="ghost" size="sm" onClick={() => onNavigate('quran')}>All surahs</Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => (lastMeta ? onOpenSurah(lastMeta.n, lastAyah) : onOpenSurah(1, null))}
+              >
+                <IconQuran size={16} /> {lastMeta ? 'Continue' : 'Begin'}
+              </Button>
+            </div>
+          </div>
+        </Card>
+
+        <Card className="home-ayah" padding="lg">
+          <div className="home-ayah-head">
+            <div className="home-card-eyebrow">Ayah of the day</div>
+            <span className="home-ayah-ref">{verse.r}</span>
+          </div>
+          <p className="home-ayah-ar ui-arabic" lang="ar">{verse.a}</p>
+          <p className="home-ayah-en">{verse.e}</p>
+          <p className="home-ayah-ur ui-urdu" lang="ur">{verse.u}</p>
+          <div className="home-actions home-ayah-actions">
+            <Button variant="ghost" size="sm" onClick={() => onOpenSurah(verse.s, verse.ay)}>
+              Read in context <IconForward size={14} />
+            </Button>
+            <Button variant="secondary" size="sm" onClick={shareVerse}>
+              {copied ? <><IconCheck size={14} /> Copied</> : <><IconShare size={14} /> Share</>}
+            </Button>
+          </div>
+        </Card>
+      </div>
+
+      {/* Row 4: shortcuts */}
+      <nav className="home-tiles" aria-label="Shortcuts">
+        {SHORTCUTS.map(({ id, title, sub, tone, Icon, meta }) => (
+          <Card key={id} className="home-tile" onClick={() => onNavigate(id)}>
+            <span className="home-tile-top">
+              <IconBadge tone={tone}><Icon size={20} /></IconBadge>
+              {meta && <Pill tone="accent">{meta}</Pill>}
+            </span>
+            <span className="home-tile-title">{title}</span>
+            <span className="home-tile-sub">{sub}</span>
+          </Card>
+        ))}
+      </nav>
+
+      {/* Row 5: upcoming + progress */}
+      <div className="home-row home-row-journey">
+        <Card className="home-upcoming">
+          <div className="home-card-headrow">
+            <h2 className="home-card-title">Upcoming</h2>
+            <button type="button" className="ui-section-action" onClick={() => onNavigate('calendar')}>
+              Calendar
             </button>
           </div>
 
-          <div className="homev2-prayer-strip">
-            {PRAYER_ORDER.map((prayer) => {
-              const isActive = prayer.key === nextPrayer.name;
-              const isPast =
-                !isActive && nextPrayer.key !== prayer.key && nextPrayer.name !== '--' &&
-                PRAYER_ORDER.findIndex((item) => item.key === prayer.key) <
-                  PRAYER_ORDER.findIndex((item) => item.key === nextPrayer.name);
+          {ramadan.isRamadan && (
+            <div className="home-ramadan">
+              <div className="home-ramadan-row">
+                <span>Ramadan</span>
+                <span className="ui-tabular">Day {ramadan.day} of 30</span>
+              </div>
+              <Progress value={ramadan.day / 30} label="Ramadan progress" />
+            </div>
+          )}
 
+          <ul className="home-events">
+            {upcoming.map((ev) => {
+              const isEid = ev.name.startsWith('Eid');
               return (
-                <div
-                  key={prayer.key}
-                  className={`homev2-prayer-slot${isActive ? ' active' : ''}${isPast ? ' past' : ''}`}
-                >
-                  <div className="homev2-slot-name">{prayer.label}</div>
-                  <div className="homev2-slot-time">{formatTime(times[prayer.key]).replace(' AM', '').replace(' PM', '')}</div>
-                </div>
+                <li key={`${ev.month}-${ev.day}`} className={`home-event${isEid ? ' is-eid' : ''}`}>
+                  <IconBadge tone={isEid ? 'gold' : 'neutral'} size="sm">
+                    {isEid ? <IconCrescent size={16} /> : <IconCalendar size={16} />}
+                  </IconBadge>
+                  <div className="home-event-copy">
+                    <div className="home-event-name">
+                      {ev.name}
+                      <span className="home-event-ar" lang="ar">{ev.nameAr}</span>
+                    </div>
+                    <div className="home-event-desc">{ev.desc}</div>
+                  </div>
+                  <span className={`home-event-when ui-tabular${ev.daysUntil <= 0 ? ' is-today' : ''}`}>
+                    {formatDaysUntil(ev.daysUntil)}
+                  </span>
+                </li>
               );
             })}
-          </div>
-        </article>
+          </ul>
+        </Card>
 
-        <article className="homev2-ayat glass-card homev2-reveal-4">
-          <div className="homev2-watermark homev2-watermark-light">ذِكْر</div>
-          <div className="homev2-section-title">Ayat of the Day</div>
-          <p className="homev2-ayah-ar">{verse.a}</p>
-          <p className="homev2-ayah-en">"{verse.e}"</p>
-          <p className="homev2-ayah-ur">{verse.u}</p>
-          <div className="homev2-ayah-ref">{verse.r}</div>
-        </article>
-      </section>
-
-      <section className="homev2-path homev2-emerald-surface homev2-reveal-5">
-        <div className="homev2-section-header">
-          <h2 className="homev2-arabic-title">سَبِيلُكَ</h2>
-          <div className="homev2-sub-head">Your Path</div>
-          <HomeDivider />
-        </div>
-
-        <button type="button" className="homev2-quran-hero homev2-dark-glass" onClick={() => onNavigate('quran')}>
-          <div className="homev2-quran-watermark">ٱقْرَأْ</div>
-          <div className="homev2-quran-hero-grid">
-            <HomeIconWrap tone="gold">
-              <IconQuran size={22} />
-            </HomeIconWrap>
-            <div>
-              <div className="homev2-quran-title">{quranTitle}</div>
-              <div className="homev2-quran-copy">{quranContinue}</div>
-              <div className="homev2-quran-progress">
-                <span style={{ width: `${lastReadInfo ? Math.min(100, Math.max(8, Math.round((lastReadInfo.ayah / 286) * 100))) : khatm.pct}%` }} />
+        <Card className="home-stats">
+          <h2 className="home-card-title">Your progress</h2>
+          <div className="home-stats-grid">
+            <div className="home-stat">
+              <div className="home-stat-label">Reading streak</div>
+              <div className="home-stat-value ui-tabular">
+                {streak.current}<small>{streak.current === 1 ? 'day' : 'days'}</small>
               </div>
+              <div className="home-stat-hint ui-tabular">Longest {streak.longest || 0}</div>
             </div>
-            <div className="homev2-pill">
-              {lastReadInfo?.ayah ? `Ayah ${lastReadInfo.ayah}` : `${khatm.pct}%`}
+            <div className="home-stat">
+              <div className="home-stat-label">Khatm</div>
+              <div className="home-stat-ringwrap">
+                <KhatmRing pct={khatm.pct} />
+                <span className="home-stat-ringtext ui-tabular">{khatm.pct}%</span>
+              </div>
+              <div className="home-stat-hint ui-tabular">{khatm.completedSurahs} of {khatm.totalSurahs} surahs</div>
             </div>
-          </div>
-        </button>
-
-        <div className="homev2-action-grid">
-          <button type="button" className="homev2-action-card homev2-dark-glass" onClick={() => onNavigate('worship')}>
-            <div className="homev2-watermark">ذِكْر</div>
-            <HomeIconWrap tone="gold">
-              <IconWorship size={20} />
-            </HomeIconWrap>
-            <div>
-              <div className="homev2-action-label">Dhikr</div>
-              <div className="homev2-action-sub">Morning remembrance and daily tasbeeh.</div>
-            </div>
-          </button>
-
-          <button type="button" className="homev2-action-card homev2-dark-glass" onClick={() => onNavigate('qibla')}>
-            <div className="homev2-watermark">قِبْلَة</div>
-            <HomeIconWrap tone="emerald">
-              <IconCompass size={20} />
-            </HomeIconWrap>
-            <div>
-              <div className="homev2-action-label">Qibla</div>
-              <div className="homev2-action-sub">Instant direction guidance for prayer anywhere.</div>
-            </div>
-          </button>
-
-          <button type="button" className="homev2-action-card homev2-dark-glass" onClick={() => onNavigate('hadith')}>
-            <div className="homev2-watermark">حَدِيث</div>
-            <HomeIconWrap tone="gold">
-              <IconHadith size={20} />
-            </HomeIconWrap>
-            <div>
-              <div className="homev2-action-label">Hadith</div>
-              <div className="homev2-action-sub">Read collections and continue daily study.</div>
-            </div>
-          </button>
-
-          <button type="button" className="homev2-action-card homev2-dark-glass" onClick={() => onNavigate('learn')}>
-            <div className="homev2-watermark">عِلْم</div>
-            <HomeIconWrap tone="emerald">
-              <IconLearn size={20} />
-            </HomeIconWrap>
-            <div>
-              <div className="homev2-action-label">Learn</div>
-              <div className="homev2-action-sub">Practical guidance for worship and daily life.</div>
-            </div>
-            <div className="homev2-badge">8 Guides</div>
-          </button>
-        </div>
-      </section>
-
-      <section className="homev2-fold glass-card homev2-reveal-6">
-        <div className="homev2-section-header homev2-fold-header">
-          <h2 className="homev2-arabic-title homev2-arabic-title-light">وُصُولٌ سَرِيع</h2>
-          <div className="homev2-sub-head homev2-sub-head-lightless">Quick Access</div>
-          <HomeDivider />
-        </div>
-
-        <div className="homev2-fold-list">
-          {HOME_FOLD_ACTIONS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`homev2-fold-card homev2-fold-card-${item.tone}`}
-              onClick={() => onNavigate(item.id)}
-            >
-              <span className="homev2-fold-accent" />
-              <span className="homev2-fold-icon">
-                <item.Icon size={18} />
-              </span>
-              <span className="homev2-fold-copy">
-                <strong>{item.title}</strong>
-                <small>{item.subtitle}</small>
-              </span>
-              <span className="homev2-fold-arrow">→</span>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      <section className="homev2-journey homev2-reveal-7">
-        <div className="homev2-section-header">
-          <h2 className="homev2-arabic-title homev2-arabic-title-light">رِحْلَتُكَ</h2>
-          <div className="homev2-sub-head homev2-sub-head-light">Your Journey</div>
-          <HomeDivider />
-        </div>
-
-        <div className="homev2-journey-layout">
-          <div className="homev2-journey-main">
-            {eidEvent && (
-              <article className="homev2-eid-card homev2-reveal-7">
-                <HomeIconWrap tone="gold">
-                  <IconCrescent size={20} />
-                </HomeIconWrap>
-                <div>
-                  <div className="homev2-eid-title">{eidEvent.name}</div>
-                  <div className="homev2-eid-ar">{eidEvent.nameAr}</div>
-                  <div className="homev2-eid-copy">in {eidEvent.daysUntil} days</div>
-                </div>
-                <div className="homev2-badge homev2-badge-light">Eid</div>
-              </article>
-            )}
-
-            <button type="button" className="homev2-journal" onClick={() => onNavigate('journal')}>
-              How was your day? Tap to reflect...
-            </button>
-
-            <footer className="homev2-footer homev2-reveal-7">
-              <HomeDivider />
-              <div className="homev2-footer-ar">خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ</div>
-              <div className="homev2-footer-en">"The best of you are those who are best to their families."</div>
-              <div className="homev2-footer-ref">Jami at-Tirmidhi 3895</div>
-            </footer>
-          </div>
-
-          <div className="homev2-journey-side">
-            <div className="homev2-metrics">
-              <article className="homev2-metric glass-card">
-                <div className="homev2-metric-label">Day Streak</div>
-                <div className="homev2-metric-value">{streak.current}</div>
-                <div className="homev2-metric-sub">days of consistency</div>
-              </article>
-
-              <article className="homev2-metric glass-card">
-                <div className="homev2-metric-label">Khatm</div>
-                <div className="homev2-ring-wrap">
-                  <svg viewBox="0 0 60 60" aria-hidden="true">
-                    <circle className="homev2-ring-bg" cx="30" cy="30" r="24" fill="none" strokeWidth="4" />
-                    <circle
-                      className="homev2-ring-fill"
-                      cx="30"
-                      cy="30"
-                      r="24"
-                      fill="none"
-                      strokeWidth="4"
-                      strokeDasharray="150.8"
-                      strokeDashoffset={150.8 - (150.8 * khatm.pct) / 100}
-                    />
-                  </svg>
-                  <div className="homev2-ring-text">{khatm.pct}%</div>
-                </div>
-                <div className="homev2-metric-sub">{khatm.completedSurahs} surahs complete</div>
-              </article>
-
-              <article className="homev2-metric glass-card">
-                <div className="homev2-metric-label">Prayers</div>
-                <div className="homev2-metric-value">
-                  {prayerCompletion.completed}
-                  <span className="homev2-metric-unit">/{prayerCompletion.total}</span>
-                </div>
-                <div className="homev2-metric-sub">completed so far</div>
-              </article>
+            <div className="home-stat">
+              <div className="home-stat-label">Prayed today</div>
+              <div className="home-stat-value ui-tabular">
+                {prayerLog.done.length}<small>/5</small>
+              </div>
+              <div className="home-stat-hint">From your checklist</div>
             </div>
           </div>
-        </div>
-      </section>
-    </div>
+          <div className="home-week">
+            <div className="home-week-head">
+              <span>Quran reading this week</span>
+              <strong className="ui-tabular">{weekRead}/7 days</strong>
+            </div>
+            <ol className="home-week-days">
+              {week.map((d, i) => (
+                <li
+                  key={d.date}
+                  className={`home-week-day${d.read ? ' is-read' : ''}${i === week.length - 1 ? ' is-today' : ''}`}
+                >
+                  <span className="home-week-dot">{d.read && <IconCheck size={14} />}</span>
+                  <span aria-hidden="true">{d.label}</span>
+                  <span className="ui-sr-only">{`${d.date}: ${d.read ? 'read' : 'not read'}`}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </Card>
+      </div>
+
+      {/* Closing line */}
+      <footer className="home-closing">
+        <Ornament />
+        <p className="home-closing-ar" lang="ar">خَيْرُكُمْ خَيْرُكُمْ لِأَهْلِهِ</p>
+        <p className="home-closing-en">
+          “The best of you are those who are best to their families.”
+          <span className="home-closing-ref">Jami at-Tirmidhi 3895</span>
+        </p>
+      </footer>
+    </Page>
   );
 }
