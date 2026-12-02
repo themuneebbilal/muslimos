@@ -1,0 +1,203 @@
+/* Settings page (st-). Tokens only, see src/styles/ui.css. */
+
+.st-layout {
+  display: grid;
+  gap: 24px;
+}
+@media (min-width: 1024px) {
+  .st-layout {
+    grid-template-columns: 200px minmax(0, 720px);
+    gap: 40px;
+    align-items: start;
+  }
+}
+
+/* Desktop mini-nav */
+.st-nav { display: none; }
+@media (min-width: 1024px) {
+  .st-nav {
+    position: sticky;
+    top: 28px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-left: 12px;
+    border-left: 1px solid var(--line);
+  }
+}
+.st-nav-link {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: var(--radius-xs);
+  background: transparent;
+  color: var(--ink-3);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), color 0.15s var(--ease);
+}
+.st-nav-link:hover { color: var(--ink-1); background: var(--surface-hover); }
+.st-nav-link.is-active { color: var(--accent-ink); background: var(--accent-softer); }
+.st-nav-link.is-active::before {
+  content: '';
+  position: absolute;
+  left: -13px;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.st-nav-link.is-danger.is-active { color: var(--rose); background: var(--rose-soft); }
+.st-nav-link.is-danger.is-active::before { background: var(--rose); }
+
+/* Groups */
+.st-content { min-width: 0; }
+.st-group { scroll-margin-top: 84px; }
+.st-group + .st-group { margin-top: 28px; }
+@media (min-width: 1024px) { .st-group { scroll-margin-top: 28px; } }
+
+.st-group-title {
+  margin: 0 0 10px 4px;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.st-group-title.is-danger { color: var(--rose); }
+
+.st-chevron {
+  display: inline-grid;
+  place-items: center;
+  color: var(--ink-4);
+  transform: rotate(-90deg);
+}
+
+/* Rows with a control in the trailing slot: stack the control under the label on phones. */
+@media (max-width: 560px) {
+  .st-row-control { flex-wrap: wrap; row-gap: 10px; }
+  .st-row-control > .ui-row-trail { flex-basis: 100%; }
+  .st-row-control > .ui-row-trail > .ui-segmented { display: flex; width: 100%; }
+  .st-row-control > .ui-row-trail > .ui-segmented > button { flex: 1; }
+}
+
+/* Text-size controls + live preview */
+.st-sizes {
+  display: grid;
+  gap: 16px;
+  padding: 6px 0 4px;
+}
+@media (min-width: 768px) {
+  .st-sizes { grid-template-columns: 1fr 1fr; column-gap: 24px; }
+  .st-preview { grid-column: 1 / -1; }
+}
+.st-size { display: grid; gap: 10px; cursor: pointer; }
+.st-size-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.st-size-value { color: var(--accent-ink); font-size: 0.8rem; }
+.st-preview {
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  padding: 14px 16px;
+}
+.st-preview-ar {
+  margin: 0;
+  font-family: var(--font-arabic);
+  font-size: var(--st-ar-size, 1.5rem);
+  line-height: 2;
+  text-align: right;
+  color: var(--ink-1);
+}
+.st-preview-tr {
+  margin: 6px 0 0;
+  font-size: var(--st-tr-size, 0.9rem);
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
+/* Inline notices (import result, reset done) */
+.st-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+.st-notice.is-ok { background: var(--accent-softer); color: var(--accent-ink); border: 1px solid var(--line); }
+.st-notice.is-error { background: var(--rose-soft); color: var(--rose); }
+
+/* Danger zone */
+.st-danger { border-color: color-mix(in srgb, var(--rose) 28%, transparent); }
+.st-danger .ui-row-title { color: var(--rose); }
+.st-danger button.ui-row:hover { background: var(--rose-soft); }
+
+/* Choice sheet */
+.st-choices {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.st-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink-1);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s var(--ease);
+}
+.st-choice + .st-choice { border-top: 1px solid var(--line); }
+.st-choice:hover { background: var(--surface-hover); }
+.st-choice.is-selected { background: var(--accent-softer); }
+.st-choice-copy { flex: 1; min-width: 0; }
+.st-choice-title { display: block; font-size: 0.95rem; font-weight: 600; line-height: 1.35; }
+.st-choice-hint { display: block; margin-top: 2px; font-size: 0.8rem; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.st-choice-mark {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  color: var(--ink-on-accent);
+}
+.st-choice.is-selected .st-choice-mark { background: var(--accent); border-color: var(--accent); }
+
+/* Confirm sheet */
+.st-confirm-body { margin: 0 0 20px; font-size: 0.92rem; line-height: 1.6; color: var(--ink-2); }
+.st-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-width: 560px) {
+  .st-confirm-actions > * { flex: 1; }
+}
+
+/* Make slider tracks visible on both themes. */
+.st-size input[type='range'].ui-range {
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--line);
+}

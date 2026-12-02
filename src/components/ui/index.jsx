@@ -2,6 +2,7 @@
 // Every screen builds on these so headers, cards, rows and controls look and
 // behave the same everywhere, in light and dark mode.
 import React, { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { IconBack, IconSearch, IconClose } from '../Icons';
 
 const cx = (...parts) => parts.filter(Boolean).join(' ');
@@ -278,7 +279,8 @@ export function Sheet({ open, onClose, title, children, className }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Portal to <body>: page wrappers animate with transform, which would trap position:fixed.
+  return createPortal(
     <div className="ui-sheet-backdrop" onClick={onClose}>
       <div
         className={cx('ui-sheet', className)}
@@ -296,7 +298,8 @@ export function Sheet({ open, onClose, title, children, className }) {
         )}
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
