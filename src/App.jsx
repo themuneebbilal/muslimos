@@ -9,7 +9,6 @@ import { getSurahAudioUrl } from './utils/quranAudio';
 import { logError } from './utils/logger';
 import { safeGetItem, safeRemoveItem, safeSetItem } from './utils/safeStorage';
 import { EMPTY_ROUTE, parseHash, routeToHash } from './utils/router';
-import './styles/ritual-pages.css';
 
 const QuranReader = lazy(() => import('./components/QuranReader'));
 const Worship = lazy(() => import('./components/Worship'));
