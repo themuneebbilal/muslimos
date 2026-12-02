@@ -189,6 +189,17 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [applyRoute]);
 
+  // The Quran reader opens and closes surahs itself; keep the address in step
+  // without asking it to reopen what it already shows.
+  const syncReaderRoute = useCallback((surah) => {
+    const next = { ...EMPTY_ROUTE, page: 'quran', surah: surah || null };
+    const hash = routeToHash(next);
+    if (hash !== (window.location.hash || '#/')) {
+      window.history.pushState({ mosApp: true }, '', hash);
+    }
+    setRoute(parseHash(hash));
+  }, []);
+
   function handleNavigate(newPage) {
     go({ page: newPage });
   }
@@ -341,7 +352,7 @@ export default function App() {
         {page !== 'home' && (
           <Suspense fallback={<RouteFallback />}>
             {page === 'prayers' && renderWithBoundary('PrayerTimesPage', <PrayerTimesPage location={location} calcMethodIdx={calcMethodIdx} onNavigate={handleNavigate} onCalcMethodChange={handleCalcMethodChange} onBack={backHome} />)}
-            {page === 'quran' && renderWithBoundary('QuranReader', <QuranReader onPlaySurah={handlePlaySurah} reciter={reciter} reciters={RECITERS} ayahAutoplayEnabled={ayahAutoplay} requestedSurahOpen={requestedSurahOpen} />)}
+            {page === 'quran' && renderWithBoundary('QuranReader', <QuranReader onPlaySurah={handlePlaySurah} reciter={reciter} reciters={RECITERS} ayahAutoplayEnabled={ayahAutoplay} requestedSurahOpen={requestedSurahOpen} routeSurah={route.surah} onReaderRoute={syncReaderRoute} />)}
             {page === 'worship' && renderWithBoundary('Worship', <Worship onOpenQuranRef={(surah, ayah) => openQuranSurah(surah, true, ayah)} />)}
             {page === 'hadith' && !activeCollection && (
               renderWithBoundary('HadithPage', <HadithPage onOpenCollection={handleOpenCollection} />)

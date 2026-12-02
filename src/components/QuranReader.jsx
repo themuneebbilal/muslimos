@@ -24,7 +24,7 @@ import '../styles/pages/quran.css';
 
 const INITIAL_LIST = { query: '', textMode: false, ftQuery: '', ftVisibleCount: 20, listMode: 'surahs', activeCollectionId: null };
 
-export default function QuranReader({ onPlaySurah, reciter = 'ar.alafasy', reciters, ayahAutoplayEnabled = true, requestedSurahOpen = null }) {
+export default function QuranReader({ onPlaySurah, reciter = 'ar.alafasy', reciters, ayahAutoplayEnabled = true, requestedSurahOpen = null, routeSurah = null, onReaderRoute }) {
   const [view, setView] = useState('list');
   const [activeSurah, setActiveSurah] = useState(null);
   const [lang, setLang] = useState(() => safeGetItem('mos_lang', 'en'));
@@ -109,6 +109,7 @@ export default function QuranReader({ onPlaySurah, reciter = 'ar.alafasy', recit
     if (!SURAH_TEXT[num]) return;
     setActiveSurah(num);
     setView('read');
+    onReaderRoute?.(num);
     window.scrollTo({ top: 0 });
   }
 
@@ -129,6 +130,7 @@ export default function QuranReader({ onPlaySurah, reciter = 'ar.alafasy', recit
     setAutoScrollOn(false);
     setView('list');
     setActiveSurah(null);
+    onReaderRoute?.(null);
     window.scrollTo({ top: 0 });
   }
 
@@ -258,14 +260,10 @@ export default function QuranReader({ onPlaySurah, reciter = 'ar.alafasy', recit
   }, [requestedSurahOpen?.revision]);
 
   // Browser/Android back from #/quran/18 to #/quran returns to the list.
-  const prevHashRef = useRef(typeof window !== 'undefined' ? window.location.hash : '');
   useEffect(() => {
-    const h = window.location.hash;
-    if (prevHashRef.current === h) return;
-    const wasSurah = /^#\/quran\/\d+/.test(prevHashRef.current);
-    prevHashRef.current = h;
-    if (view === 'read' && wasSurah && /^#\/quran\/?$/.test(h)) closeReading();
-  });
+    if (view === 'read' && routeSurah == null) closeReading();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeSurah]);
 
   useEffect(() => {
     if (view === 'read' && targetAyah && verses.length > 0) {

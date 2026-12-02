@@ -136,7 +136,7 @@ async function installAudioHarness(page) {
 
 test('home page renders', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.ui-page-title').first()).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
   await expect(page.locator('.ui-hero').first()).toBeVisible();
 });
 
@@ -406,4 +406,14 @@ test('floating player next button advances to next ayah during ayah playback', a
   await expect.poll(async () => {
     return page.evaluate(() => window.__mosAudioManager.getState().currentVerseKey);
   }).toBe('1:2');
+});
+
+test('opening a surah updates the address and back returns to the list', async ({ page }) => {
+  await page.goto('/#/quran');
+  await page.getByText('Al-Fatihah').first().click();
+  await expect(page.locator('.surah-banner')).toContainText('Al-Fatihah');
+  await expect(page).toHaveURL(/#\/quran\/1$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/#\/quran$/);
+  await expect(page.locator('.surah-banner')).toHaveCount(0);
 });
