@@ -75,9 +75,7 @@ export function TodayChecklist({ times, schedule, done, onToggle }) {
                   {checked && <IconCheck size={14} />}
                 </span>
                 <span className="home-check-name">{p.label}</span>
-                <span className="home-check-time ui-tabular">
-                  {started || checked ? formatTime(times[p.key]) : `at ${formatTime(times[p.key])}`}
-                </span>
+                <span className="home-check-time ui-tabular">{formatTime(times[p.key])}</span>
               </button>
             </li>
           );

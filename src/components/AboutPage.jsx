@@ -42,10 +42,10 @@ const LINKS = [
   { label: 'Contact', href: 'mailto:hello@muneebbilal.com' },
 ];
 
-export default function AboutPage({ onBack }) {
+export default function AboutPage() {
   return (
     <Page className="ab-page">
-      <PageHeader title="About" subtitle="Free. No ads. Open source." onBack={onBack} />
+      <PageHeader eyebrow="App" title="About" titleAr="عن التطبيق" subtitle="Free. No ads. Open source." />
 
       <Hero className="ab-hero">
         <p className="ab-bismillah" lang="ar" dir="rtl">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p>

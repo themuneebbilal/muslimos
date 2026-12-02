@@ -23,6 +23,7 @@ import {
   IconWorship,
 } from './Icons';
 import PrayerHero from './home/PrayerHero';
+import StarMedallion from './quran/StarMedallion';
 import { QiblaCard, TodayChecklist } from './home/HomeRail';
 import {
   DAILY_VERSES,
@@ -43,6 +44,27 @@ const SHORTCUTS = [
   { id: 'learn', title: 'Learn', sub: 'Step-by-step guides for worship', tone: 'sky', Icon: IconLearn, meta: `${GUIDES.length} guides` },
   { id: 'journal', title: 'Journal', sub: 'How was your day? Tap to reflect', tone: 'rose', Icon: IconJournal },
 ];
+
+const toArabicDigits = (n) => String(n).replace(/\d/g, (d) => '٠١٢٣٤٥٦٧٨٩'[d]);
+
+/** Splits a multi-ayah string on U+06DD and puts a gold star medallion with the ayah number between parts. */
+function AyahText({ text, firstAyah }) {
+  const parts = text.split(/\s*۝\s*/);
+  return parts.map((part, i) => (
+    <React.Fragment key={i}>
+      {part}
+      {i < parts.length - 1 && (
+        <>
+          {' '}
+          <StarMedallion variant="ayah" className="home-ayah-star" label={`End of ayah ${firstAyah + i}`}>
+            {toArabicDigits(firstAyah + i)}
+          </StarMedallion>
+          {' '}
+        </>
+      )}
+    </React.Fragment>
+  ));
+}
 
 function KhatmRing({ pct }) {
   const c = 2 * Math.PI * 22;
@@ -206,7 +228,7 @@ export default function HomePage({ location, calcMethodIdx, onNavigate, onOpenSu
             <div className="home-card-eyebrow">Ayah of the day</div>
             <span className="home-ayah-ref">{verse.r}</span>
           </div>
-          <p className="home-ayah-ar ui-arabic" lang="ar">{verse.a}</p>
+          <p className="home-ayah-ar ui-arabic" lang="ar"><AyahText text={verse.a} firstAyah={verse.ay} /></p>
           <p className="home-ayah-en">{verse.e}</p>
           <p className="home-ayah-ur ui-urdu" lang="ur">{verse.u}</p>
           <div className="home-actions home-ayah-actions">

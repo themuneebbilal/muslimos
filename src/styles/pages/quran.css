@@ -152,17 +152,16 @@
 .qr-continue-btn:hover .qr-continue-go { transform: translateX(3px); }
 .qr-continue-foot {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
+  flex-direction: column;
+  gap: 8px;
   padding: 0 24px 20px;
   font-size: 0.82rem;
   color: var(--hero-ink-2);
 }
-.qr-continue-progress { display: flex; align-items: center; gap: 10px; flex: 1; max-width: 420px; }
-.qr-continue-progress .ui-progress { flex: 1; height: 5px; background: var(--hero-chip); }
-.qr-continue-progress .ui-progress > span { background: var(--brand-gold); }
-.qr-continue-khatm strong { color: var(--hero-ink); font-weight: 700; }
+.qr-continue-labels { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; }
+.qr-continue-labels strong { color: var(--hero-ink); font-weight: 700; }
+.qr-continue-bar.ui-progress { width: 100%; height: 5px; background: var(--hero-chip); }
+.qr-continue-bar.ui-progress > span { background: var(--brand-gold); }
 @media (min-width: 768px) {
   .qr-continue-btn { padding: 28px 32px 18px; }
   .qr-continue-foot { padding: 0 32px 24px; }
@@ -172,8 +171,7 @@
   .qr-continue-title { font-size: 1.45rem; }
   .qr-continue-ar { font-size: 1.7rem; }
   .qr-continue-go { width: 40px; height: 40px; }
-  .qr-continue-foot { padding: 0 18px 18px; flex-wrap: wrap; gap: 8px 16px; }
-  .qr-continue-progress { flex-basis: 100%; max-width: none; }
+  .qr-continue-foot { padding: 0 18px 18px; }
 }
 
 /* Search + tabs */
@@ -235,10 +233,13 @@
 .qr-surah-main:disabled { cursor: default; }
 .qr-surah-main:focus-visible { box-shadow: none; }
 .qr-surah-main:focus-visible::after { box-shadow: var(--ring); border-radius: var(--radius-md); }
-.qr-surah-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.qr-surah-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow: hidden; }
+.qr-surah-name,
+.qr-surah-mn,
+.qr-surah-meta { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qr-surah-name { font-size: 0.98rem; font-weight: 600; color: var(--ink-1); line-height: 1.25; }
-.qr-surah-meta { font-size: 0.78rem; color: var(--ink-3); line-height: 1.35; }
-.qr-surah-count, .qr-surah-type { white-space: nowrap; }
+.qr-surah-mn { font-size: 0.82rem; color: var(--ink-2); line-height: 1.35; }
+.qr-surah-meta { font-size: 0.74rem; color: var(--ink-3); line-height: 1.35; }
 .qr-surah-side {
   position: relative;
   z-index: 1;
@@ -263,8 +264,6 @@
   .qr-surah { min-height: 68px; padding: 10px 10px 10px 12px; }
   .qr-surah:hover { transform: none; }
   .qr-surah .qr-star { width: 38px; height: 38px; }
-  .qr-surah-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .qr-surah-type { display: none; }
   .qr-surah-side { flex-direction: row-reverse; align-items: center; width: auto; gap: 8px; }
   .qr-surah-ar { font-size: 1.15rem; min-width: 58px; text-align: right; }
   .qr-surah-actions { gap: 4px; }

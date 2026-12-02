@@ -60,7 +60,7 @@ function ChipGroup({ id, label, options, value, onChange }) {
   return (
     <div className="jr-field" role="group" aria-labelledby={id}>
       <div className="jr-label" id={id}>{label}</div>
-      <div className="ui-chips">
+      <div className="jr-chip-grid">
         {options.map((item) => (
           <Chip key={item} size="sm" active={value === item} onClick={() => onChange(item)}>{item}</Chip>
         ))}
@@ -69,7 +69,7 @@ function ChipGroup({ id, label, options, value, onChange }) {
   );
 }
 
-export default function JournalPage({ onBack }) {
+export default function JournalPage() {
   const [entries, setEntries] = useState(() => getJournalEntries());
   const [mood, setMood] = useState('Calm');
   const [anchor, setAnchor] = useState('General');
@@ -93,9 +93,10 @@ export default function JournalPage({ onBack }) {
   return (
     <Page className="jr-page">
       <PageHeader
+        eyebrow="Practice"
         title="Journal"
+        titleAr="يَوْمِيَّات"
         subtitle="A private place for gratitude, lessons and moments between prayers."
-        onBack={onBack}
       />
 
       <div className="jr-layout">
@@ -132,7 +133,7 @@ export default function JournalPage({ onBack }) {
           </div>
 
           {groups.length === 0 ? (
-            <Card tone="soft">
+            <Card className="jr-empty">
               <EmptyState
                 icon={<IconJournal size={22} />}
                 title="No reflections yet"

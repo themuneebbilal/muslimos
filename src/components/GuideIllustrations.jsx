@@ -2,14 +2,13 @@ import React from 'react';
 
 const base = { display: 'block', margin: '0 auto' };
 
+// The tile itself (background, border, rounded clip) is drawn by .gi-frame in
+// src/styles/pages/learn.css with theme tokens, so it follows dark mode. The
+// viewBox is cropped to the old 132px tile so the scene fills the frame.
 function SceneFrame({ size, children, style = {} }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 160 160" fill="none" style={{ ...base, ...style }}>
+    <svg width={size} height={size} viewBox="14 14 132 132" fill="none" style={{ ...base, ...style }}>
       <defs>
-        <linearGradient id="mos-guide-bg" x1="16" y1="16" x2="144" y2="144" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#F8F3E4" />
-          <stop offset="1" stopColor="#E8F2ED" />
-        </linearGradient>
         <linearGradient id="mos-guide-gold" x1="40" y1="24" x2="120" y2="136" gradientUnits="userSpaceOnUse">
           <stop stopColor="#D7BC67" />
           <stop offset="1" stopColor="#B68F2E" />
@@ -22,15 +21,7 @@ function SceneFrame({ size, children, style = {} }) {
           <stop stopColor="#C7E6DB" />
           <stop offset="1" stopColor="#8CC7B2" />
         </linearGradient>
-        <filter id="mos-guide-shadow" x="0" y="0" width="160" height="160" filterUnits="userSpaceOnUse">
-          <feDropShadow dx="0" dy="8" stdDeviation="12" floodColor="#063A2B" floodOpacity="0.14" />
-        </filter>
       </defs>
-
-      <g filter="url(#mos-guide-shadow)">
-        <rect x="14" y="14" width="132" height="132" rx="28" fill="url(#mos-guide-bg)" />
-        <rect x="14" y="14" width="132" height="132" rx="28" stroke="rgba(11,107,79,0.10)" />
-      </g>
 
       <circle cx="124" cy="36" r="18" fill="#D7BC67" opacity="0.12" />
       <circle cx="42" cy="126" r="24" fill="#0E7D5C" opacity="0.07" />
@@ -44,7 +35,7 @@ function PrayerRug() {
   return (
     <>
       <path d="M50 44H110L118 122H42L50 44Z" fill="url(#mos-guide-emerald-soft)" />
-      <path d="M57 52H103L109 114H51L57 52Z" fill="#F8F3E4" opacity="0.9" />
+      <path d="M57 52H103L109 114H51L57 52Z" className="gi-paper" fill="#F8F3E4" opacity="0.9" />
       <path d="M62 59H98L102 109H58L62 59Z" fill="url(#mos-guide-emerald)" opacity="0.12" />
       <path d="M80 58C86 67 93 73 102 77V87C93 82 86 76 80 68C74 76 67 82 58 87V77C67 73 74 67 80 58Z" fill="url(#mos-guide-gold)" opacity="0.22" />
       <path d="M57 52H103M53 61H107M50 71H110" stroke="#D7BC67" strokeOpacity="0.22" strokeWidth="1.5" />
@@ -281,7 +272,7 @@ function KaabaScene() {
       <path d="M54 58L80 44L106 58V108H54V58Z" fill="url(#mos-guide-emerald)" />
       <path d="M54 58L80 44L106 58" stroke="#D7BC67" strokeWidth="3" strokeLinejoin="round" />
       <path d="M54 68H106" stroke="#D7BC67" strokeWidth="6" />
-      <path d="M72 82H88V108H72V82Z" fill="#F8F3E4" opacity="0.9" />
+      <path d="M72 82H88V108H72V82Z" className="gi-paper" fill="#F8F3E4" opacity="0.9" />
       <path d="M118 64C120 77 118 91 110 102" stroke="#C7E6DB" strokeWidth="4" strokeLinecap="round" />
       <circle cx="122" cy="58" r="6" fill="#D7BC67" opacity="0.65" />
     </SceneFrame>
@@ -292,7 +283,7 @@ function Zamzam() {
   return (
     <SceneFrame size={160}>
       <path d="M56 54H104L98 116H62L56 54Z" fill="url(#mos-guide-emerald-soft)" />
-      <path d="M61 58H99L94 111H66L61 58Z" fill="#F8F3E4" opacity="0.94" />
+      <path d="M61 58H99L94 111H66L61 58Z" className="gi-paper" fill="#F8F3E4" opacity="0.94" />
       <path d="M68 66H92" stroke="#D7BC67" strokeWidth="3" strokeLinecap="round" />
       <path d="M80 44V28" stroke="url(#mos-guide-gold)" strokeWidth="5" strokeLinecap="round" />
       <path d="M80 30C92 34 102 42 108 52" stroke="#C7E6DB" strokeWidth="4" strokeLinecap="round" />
@@ -333,8 +324,8 @@ function Mina() {
   return (
     <SceneFrame size={160}>
       <path d="M38 116C50 94 63 82 80 82C97 82 110 94 122 116" fill="url(#mos-guide-emerald-soft)" />
-      <path d="M52 114V86H76V114" fill="#F8F3E4" opacity="0.95" />
-      <path d="M84 114V86H108V114" fill="#F8F3E4" opacity="0.95" />
+      <path d="M52 114V86H76V114" className="gi-paper" fill="#F8F3E4" opacity="0.95" />
+      <path d="M84 114V86H108V114" className="gi-paper" fill="#F8F3E4" opacity="0.95" />
       <path d="M64 86L56 72M96 86L104 72" stroke="#D7BC67" strokeWidth="3" strokeLinecap="round" />
       <path d="M42 118H118" stroke="#D7BC67" strokeOpacity="0.22" strokeWidth="2" strokeLinecap="round" />
       <circle cx="80" cy="50" r="12" fill="#D7BC67" opacity="0.16" />
@@ -374,7 +365,7 @@ function Sacrifice() {
   return (
     <SceneFrame size={160}>
       <path d="M46 112C48 96 59 86 74 86H90C104 86 114 96 114 112" fill="url(#mos-guide-emerald-soft)" />
-      <path d="M66 74C66 64 73 58 82 58C91 58 98 64 98 74V90H66V74Z" fill="#F8F3E4" opacity="0.96" />
+      <path d="M66 74C66 64 73 58 82 58C91 58 98 64 98 74V90H66V74Z" className="gi-paper" fill="#F8F3E4" opacity="0.96" />
       <path d="M74 58L66 48M90 58L98 48" stroke="#D7BC67" strokeWidth="4" strokeLinecap="round" />
       <path d="M58 104L72 92M102 104L88 92" stroke="url(#mos-guide-emerald)" strokeWidth="6" strokeLinecap="round" />
       <path d="M78 72C80 70 84 70 86 72" stroke="#0E7D5C" strokeOpacity="0.24" strokeWidth="2" strokeLinecap="round" />
@@ -450,7 +441,7 @@ function QuranStudy() {
       <circle cx="80" cy="46" r="10" fill="url(#mos-guide-gold)" />
       <path d="M80 56V90" stroke="url(#mos-guide-emerald)" strokeWidth="10" strokeLinecap="round" />
       <path d="M80 68L66 80M80 68L94 80" stroke="url(#mos-guide-emerald)" strokeWidth="7" strokeLinecap="round" />
-      <path d="M62 82H98V106H62V82Z" fill="#F8F3E4" opacity="0.96" />
+      <path d="M62 82H98V106H62V82Z" className="gi-paper" fill="#F8F3E4" opacity="0.96" />
       <path d="M80 82V106" stroke="#D7BC67" strokeWidth="2" />
       <path d="M68 88H76M68 94H76M84 88H92M84 94H92" stroke="#0E7D5C" strokeOpacity="0.28" strokeWidth="2" strokeLinecap="round" />
     </SceneFrame>

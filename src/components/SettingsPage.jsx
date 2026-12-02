@@ -108,7 +108,6 @@ function ChoiceSheet({ open, onClose, title, options, value, onSelect }) {
 }
 
 export default function SettingsPage({
-  onBack,
   calcMethodIdx,
   onToggleCalcMethod,
   onCalcMethodChange,
@@ -280,7 +279,7 @@ export default function SettingsPage({
 
   return (
     <Page className="st-page">
-      <PageHeader title="Settings" subtitle="Prayer, reading, audio and your data on this device." onBack={onBack} />
+      <PageHeader eyebrow="App" title="Settings" titleAr="الإعدادات" subtitle="Prayer, reading, audio and your data on this device." />
 
       <div className="st-layout">
         <nav className="st-nav" aria-label="Settings sections">
@@ -326,7 +325,7 @@ export default function SettingsPage({
                 icon={theme === 'dark' ? <IconMoon size={18} /> : <IconSun size={18} />}
                 tone="gold"
                 title="Theme"
-                subtitle="Auto follows sunrise and Maghrib"
+                subtitle={theme === 'auto' ? 'Auto: dark from Isha until Fajr' : undefined}
                 className="st-row-control"
                 trailing={<Segmented size="sm" label="Theme" options={THEME_OPTIONS} value={theme} onChange={onThemeChange} />}
               />

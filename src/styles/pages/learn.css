@@ -99,8 +99,16 @@
 .ln-card-status.done { color: var(--gold-text); }
 
 /* ── Guide illustration frame (GuideIllustrations.jsx) ───────── */
-.gi-frame { flex-shrink: 0; }
+.gi-frame {
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--line);
+  background: linear-gradient(145deg, var(--surface-2) 0%, var(--gold-soft) 100%);
+  box-shadow: var(--shadow-1);
+}
 .gi-frame > svg { display: block; width: 100%; height: 100%; }
+.gi-frame .gi-paper { fill: var(--surface); }
 
 /* ── Guide reader ────────────────────────────────────────────── */
 .gd-page .ui-page-header { flex-wrap: wrap; }
@@ -234,10 +242,9 @@
 }
 .gd-art {
   flex-shrink: 0;
-  align-self: center;
-  margin: -10px 0 -6px;
+  align-self: flex-start;
+  margin: 0;
 }
-@media (min-width: 560px) { .gd-art { align-self: auto; margin: -12px -6px -12px -12px; } }
 .gd-step-heading { min-width: 0; }
 .gd-step-kicker {
   font-size: 0.72rem;
@@ -334,7 +341,14 @@
   margin-top: 18px;
 }
 .gd-nav .ui-btn { min-height: 46px; padding-left: 18px; padding-right: 18px; }
-.gd-nav .gd-nav-prev:disabled { opacity: 1; color: var(--ink-4); background: var(--surface-2); border-color: var(--line); }
+.gd-nav .gd-nav-prev:disabled {
+  opacity: 1;
+  color: var(--ink-3);
+  background: var(--surface-2);
+  border: 1px dashed var(--line-strong);
+  box-shadow: none;
+  cursor: not-allowed;
+}
 .gd-nav-pos { font-size: 0.82rem; color: var(--ink-3); }
 @media (max-width: 1023px) {
   .gd-nav {

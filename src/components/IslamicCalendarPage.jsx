@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { getHijriDateParts } from '../utils/prayerCalc';
 import { HIJRI_MONTHS, ISLAMIC_EVENTS } from '../data/islamicCalendar';
 import { IconBack, IconForward, IconCrescent } from './Icons';
-import { Page, PageHeader, Card, Section, IconButton, Button, Pill } from './ui';
+import { Page, PageHeader, Card, IconButton, Button, Pill } from './ui';
 import '../styles/pages/calendar.css';
 
 const WEEK_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -65,11 +65,15 @@ function daysUntilLabel(n) {
   return `In ${n} days`;
 }
 
-export default function IslamicCalendarPage({ onBack, location }) {
+const UPCOMING_LIMIT = 12;
+const UPCOMING_SHOWN = 4;
+
+export default function IslamicCalendarPage({ location }) {
   const today = useMemo(() => atNoon(new Date()), []);
   const todayHijri = useMemo(() => getHijriDateParts(location, today), [location, today]);
   const currentFirst = useMemo(() => firstOfHijriMonth(location, today), [location, today]);
   const [offset, setOffset] = useState(0);
+  const [showAll, setShowAll] = useState(false);
 
   const view = useMemo(
     () => getHijriMonth(location, shiftMonth(location, currentFirst, offset)),
@@ -103,7 +107,7 @@ export default function IslamicCalendarPage({ onBack, location }) {
   const upcoming = useMemo(() => {
     const out = [];
     let first = currentFirst;
-    for (let i = 0; i < 13 && out.length < 6; i += 1) {
+    for (let i = 0; i < 13 && out.length < UPCOMING_LIMIT; i += 1) {
       const m = getHijriMonth(location, first);
       ISLAMIC_EVENTS
         .filter((e) => e.month === m.month && e.day <= m.length)
@@ -111,12 +115,25 @@ export default function IslamicCalendarPage({ onBack, location }) {
         .forEach((e) => {
           const date = addDays(m.first, e.day - 1);
           const until = dayDiff(today, date);
-          if (until >= 0 && out.length < 6) out.push({ ...e, date, until, year: m.year });
+          if (until >= 0 && out.length < UPCOMING_LIMIT) out.push({ ...e, date, until, year: m.year });
         });
       first = m.nextFirst;
     }
     return out;
   }, [location, currentFirst, today]);
+
+  const hasToday = cells.some((c) => c && c.isToday);
+  // Next sacred day after the viewed month (for months with none).
+  const nextAfterView = useMemo(() => {
+    let first = view.nextFirst;
+    for (let i = 0; i < 12; i += 1) {
+      const m = getHijriMonth(location, first);
+      const e = ISLAMIC_EVENTS.filter((x) => x.month === m.month && x.day <= m.length).sort((a, b) => a.day - b.day)[0];
+      if (e) return { ...e, date: addDays(m.first, e.day - 1) };
+      first = m.nextFirst;
+    }
+    return null;
+  }, [location, view]);
 
   const todayEvent = upcoming.find((e) => e.until === 0) || null;
   const last = addDays(view.nextFirst, -1);
@@ -127,11 +144,10 @@ export default function IslamicCalendarPage({ onBack, location }) {
   return (
     <Page className="cal-page">
       <PageHeader
-        eyebrow="Calendar"
+        eyebrow="Practice"
         title="Islamic Calendar"
         titleAr="التَّقْوِيم الهِجْرِي"
         subtitle={`Today is ${todayHijri.day} ${HIJRI_MONTHS[todayHijri.month - 1]} ${todayHijri.year} AH · ${fmtWeekday(today)}`}
-        onBack={onBack}
       />
 
       {todayEvent && (
@@ -184,10 +200,19 @@ export default function IslamicCalendarPage({ onBack, location }) {
           </div>
 
           <div className="cal-legend">
-            <span><i className="cal-key today" aria-hidden="true" /> Today</span>
-            <span><i className="cal-key event" aria-hidden="true" /> Sacred day</span>
+            {hasToday && <span><i className="cal-key today" aria-hidden="true" /> Today</span>}
+            {monthEvents.length > 0 && <span><i className="cal-key event" aria-hidden="true" /> Sacred day</span>}
+            <span><i className="cal-key fri" aria-hidden="true" /> Friday</span>
             <span className="cal-legend-note">Large: Hijri day · small: Gregorian date</span>
           </div>
+
+          {monthEvents.length === 0 && nextAfterView && (
+            <p className="cal-month-none">
+              No sacred days this month. Next: <strong>{nextAfterView.name}</strong>
+              {' '}on {nextAfterView.day} {HIJRI_MONTHS[nextAfterView.month - 1]}
+              <span className="ui-tabular"> ({fmtShort(nextAfterView.date)})</span>.
+            </p>
+          )}
 
           {monthEvents.length > 0 && (
             <ul className="cal-month-events">
@@ -208,9 +233,14 @@ export default function IslamicCalendarPage({ onBack, location }) {
           )}
         </Card>
 
-        <Section title="Upcoming" subtitle="Sacred days in the coming year" className="cal-upcoming">
+        <section className="cal-upcoming" aria-labelledby="cal-up-title">
+          <Card flush className="cal-up-card">
+            <div className="cal-up-head">
+              <h2 id="cal-up-title">Upcoming</h2>
+              <p>Sacred days in the coming year</p>
+            </div>
           <ol className="cal-up-list">
-            {upcoming.map((e) => (
+            {(showAll ? upcoming : upcoming.slice(0, UPCOMING_SHOWN)).map((e) => (
               <li key={`${e.year}-${e.month}-${e.day}`} className={`cal-up${e.until === 0 ? ' now' : ''}`}>
                 <div className="cal-up-date">
                   <span className="cal-up-day ui-tabular">{e.day}</span>
@@ -228,10 +258,18 @@ export default function IslamicCalendarPage({ onBack, location }) {
               </li>
             ))}
           </ol>
+          {upcoming.length > UPCOMING_SHOWN && (
+            <div className="cal-up-more">
+              <Button size="sm" variant="ghost" onClick={() => setShowAll((v) => !v)} aria-expanded={showAll}>
+                {showAll ? 'Show fewer' : `Show ${upcoming.length - UPCOMING_SHOWN} more`}
+              </Button>
+            </div>
+          )}
+          </Card>
           <p className="cal-disclaimer">
             Dates are calculated and can differ by a day from local moon sighting.
           </p>
-        </Section>
+        </section>
       </div>
     </Page>
   );

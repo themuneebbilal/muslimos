@@ -39,7 +39,7 @@ export default function QuranList({
 
   const placeholder = textMode
     ? 'Search the meaning, e.g. patience'
-    : listMode === 'juz' ? 'Filter juz by number or name' : 'Search surah name or number';
+    : listMode === 'juz' ? 'Filter juz by number or name' : 'Surah name or number';
 
   return (
     <Page className="qr-page qr-list">

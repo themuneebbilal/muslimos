@@ -108,18 +108,17 @@ function GuideCard({ guide, progress, onOpen }) {
   );
 }
 
-export default function LearnPage({ onOpenGuide, onBack }) {
+export default function LearnPage({ onOpenGuide }) {
   const progress = useMemo(readProgress, []);
   const byId = useMemo(() => Object.fromEntries(GUIDES.map((g) => [g.id, g])), []);
 
   return (
     <Page className="ln-page">
       <PageHeader
-        eyebrow="Learn"
+        eyebrow="Read"
         title="Guides"
-        titleAr="عِلْمٌ نَافِع"
+        titleAr="عِلْم"
         subtitle={`${GUIDES.length} step-by-step guides to prayer, purification and pilgrimage. Read in any order; your place is remembered.`}
-        onBack={onBack}
       />
 
       {GROUPS.map((group) => (

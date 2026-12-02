@@ -122,6 +122,7 @@ export default function HadithPage({ onOpenCollection }) {
   const continueTarget = lastCollection || HADITH_COLLECTIONS.find((c) => c.id === 'nawawi40');
   const kutub = KUTUB_SITTAH.map((id) => HADITH_COLLECTIONS.find((c) => c.id === id)).filter(Boolean);
   const others = HADITH_COLLECTIONS.filter((c) => !KUTUB_SITTAH.includes(c.id));
+  const latestSaved = [...bookmarks].reverse().map((id) => NAWAWI_DATA.find((h) => h.id === id)).find(Boolean) || null;
   const offlineCount = HADITH_COLLECTIONS.filter((c) => states[c.id]?.status === 'downloaded' || c.bundled).length;
 
   return (
@@ -133,6 +134,86 @@ export default function HadithPage({ onOpenCollection }) {
         subtitle="The sayings and practice of the Prophet ﷺ, from the major collections."
         actions={isOffline ? <Pill tone="gold">Offline</Pill> : null}
       />
+
+      {!search && (
+          <div className="hd-top">
+            {dailyHadith && (
+              <Hero className="hd-daily">
+                <div className="hd-daily-head">
+                  <span className="hd-daily-eyebrow"><IconStar size={13} /> Hadith of the day</span>
+                  <ShareMenu hadith={dailyHadith} lang="en" label="Share hadith of the day" onHero />
+                </div>
+                <div className={`hd-daily-body${dailyIsLong && !expanded ? ' is-clamped' : ''}`} id="hd-daily-body">
+                  <p className="hd-daily-ar" lang="ar" dir="rtl">{dailyHadith.arabic}</p>
+                  <p className="hd-daily-en">{dailyHadith.english}</p>
+                </div>
+                <div className="hd-daily-foot">
+                  <span className="hd-daily-ref">{dailyHadith.reference}</span>
+                  {dailyIsLong && (
+                    <button
+                      type="button"
+                      className="hd-daily-more"
+                      aria-expanded={expanded}
+                      aria-controls="hd-daily-body"
+                      onClick={() => setExpanded((v) => !v)}
+                    >
+                      {expanded ? 'Show less' : 'Read in full'}
+                    </button>
+                  )}
+                </div>
+              </Hero>
+            )}
+
+            <div className="hd-side">
+              <Card onClick={() => open('_saved')} className="hd-quick">
+                <span className="hd-quick-row">
+                  <IconBadge tone="gold"><IconBookmarkFilled size={18} /></IconBadge>
+                  <span className="hd-quick-body">
+                    <span className="hd-quick-eyebrow">Saved</span>
+                    <span className="hd-quick-title">Your saved hadith</span>
+                  </span>
+                  {bookmarks.length > 0 && <span className="hd-quick-count ui-tabular">{bookmarks.length}</span>}
+                  <IconForward size={18} className="hd-quick-chev" />
+                </span>
+                {latestSaved ? (
+                  <span className="hd-quick-snippet">
+                    <span className="hd-quick-snippet-text">{latestSaved.english}</span>
+                    <span className="hd-quick-snippet-ref">{latestSaved.reference}</span>
+                  </span>
+                ) : (
+                  <span className="hd-quick-sub">
+                    {bookmarks.length === 0 ? 'Tap the bookmark on any hadith to keep it here.' : `${bookmarks.length} saved across your collections`}
+                  </span>
+                )}
+              </Card>
+
+              {continueTarget && (
+                <Card onClick={() => open(continueTarget.id)} className="hd-quick">
+                  <span className="hd-quick-row">
+                    <IconBadge><IconHadith size={18} /></IconBadge>
+                    <span className="hd-quick-body">
+                      <span className="hd-quick-eyebrow">{lastCollection ? 'Continue reading' : 'Start here'}</span>
+                      <span className="hd-quick-title">{continueTarget.nameEn}</span>
+                    </span>
+                    <IconForward size={18} className="hd-quick-chev" />
+                  </span>
+                  <span className="hd-quick-sub">
+                    <span className="ui-tabular">{continueTarget.totalHadith.toLocaleString()} hadith</span>
+                    <span className="hd-quick-ar" lang="ar" dir="rtl">{continueTarget.nameAr}</span>
+                  </span>
+                </Card>
+              )}
+
+              <Card tone="soft" className="hd-library">
+                <span className="hd-quick-eyebrow">Your library</span>
+                <span className="hd-library-stats">
+                  <span><strong className="ui-tabular">{HADITH_COLLECTIONS.length}</strong> collections</span>
+                  <span><strong className="ui-tabular">{offlineCount}</strong> available offline</span>
+                </span>
+              </Card>
+            </div>
+          </div>
+      )}
 
       <div className="hd-search-row">
         <SearchField
@@ -166,61 +247,6 @@ export default function HadithPage({ onOpenCollection }) {
         </Section>
       ) : (
         <>
-          <div className="hd-top">
-            {dailyHadith && (
-              <Hero className="hd-daily">
-                <div className="hd-daily-head">
-                  <span className="hd-daily-eyebrow"><IconStar size={13} /> Hadith of the day</span>
-                  <ShareMenu hadith={dailyHadith} lang="en" label="Share hadith of the day" onHero />
-                </div>
-                <div className={`hd-daily-body${dailyIsLong && !expanded ? ' is-clamped' : ''}`} id="hd-daily-body">
-                  <p className="hd-daily-ar" lang="ar" dir="rtl">{dailyHadith.arabic}</p>
-                  <p className="hd-daily-en">{dailyHadith.english}</p>
-                </div>
-                <div className="hd-daily-foot">
-                  <span className="hd-daily-ref">{dailyHadith.reference}</span>
-                  {dailyIsLong && (
-                    <button
-                      type="button"
-                      className="hd-daily-more"
-                      aria-expanded={expanded}
-                      aria-controls="hd-daily-body"
-                      onClick={() => setExpanded((v) => !v)}
-                    >
-                      {expanded ? 'Show less' : 'Read in full'}
-                    </button>
-                  )}
-                </div>
-              </Hero>
-            )}
-
-            <div className="hd-side">
-              <Card onClick={() => open('_saved')} className="hd-quick">
-                <IconBadge tone="gold" size="lg"><IconBookmarkFilled size={22} /></IconBadge>
-                <span className="hd-quick-body">
-                  <span className="hd-quick-eyebrow">Saved</span>
-                  <span className="hd-quick-title">Your saved hadith</span>
-                  <span className="hd-quick-sub ui-tabular">
-                    {bookmarks.length === 0 ? 'Nothing saved yet' : `${bookmarks.length} saved`}
-                  </span>
-                </span>
-                <IconForward size={18} className="hd-quick-chev" />
-              </Card>
-
-              {continueTarget && (
-                <Card onClick={() => open(continueTarget.id)} className="hd-quick">
-                  <IconBadge size="lg"><IconHadith size={22} /></IconBadge>
-                  <span className="hd-quick-body">
-                    <span className="hd-quick-eyebrow">{lastCollection ? 'Continue reading' : 'Start here'}</span>
-                    <span className="hd-quick-title">{continueTarget.nameEn}</span>
-                    <span className="hd-quick-sub" lang="ar" dir="rtl">{continueTarget.nameAr}</span>
-                  </span>
-                  <IconForward size={18} className="hd-quick-chev" />
-                </Card>
-              )}
-            </div>
-          </div>
-
           <Section
             title="Kutub al-Sittah"
             subtitle="The six canonical collections"
