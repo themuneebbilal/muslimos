@@ -15,6 +15,23 @@ node scripts/downloadQuran.js   # Downloads full Quran (Arabic + English + Urdu)
 npm run dev                      # Start dev server
 ```
 
+## Environments and release flow
+
+| Branch | Environment | URL |
+|---|---|---|
+| `main` | Production (live) | Vercel production domain |
+| `staging` | Staging | https://muslimos-staging.vercel.app |
+| any other branch | Throwaway preview | Link posted by Vercel on the commit/PR |
+
+Day to day:
+
+1. Branch off `staging` for each piece of work (`git checkout staging && git checkout -b feat/xyz`).
+2. Merge (or PR) the work into `staging`. Vercel redeploys the staging URL automatically.
+3. Check it on the staging URL (phone size too). Run `npm run qa:release` locally.
+4. When staging is good, open a PR from `staging` into `main`. Merging it is the only way changes go live.
+
+Never commit straight to `main`. Android release builds (`npm run android:aab:release`) should only be made from `main`.
+
 ## Project Structure
 
 ```
