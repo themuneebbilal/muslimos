@@ -189,8 +189,8 @@ export function Sidebar({ open, onClose, activePage, onNavigate, location, calcM
 
         <div className="ui-side-foot">
           <div className="ui-side-foot-meta">
+            <IconCompass size={14} />
             <strong>{placeName(location) || 'Your location'}</strong>
-            Made for the Ummah
           </div>
           <div className="ui-side-theme" role="radiogroup" aria-label="Theme">
             {[

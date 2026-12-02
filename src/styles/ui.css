@@ -483,6 +483,7 @@ body.dark-mode .ui-topbar-brand { color: var(--ink-1); }
   color: var(--side-ink-2);
   line-height: 1.35;
 }
+.ui-side-foot-meta { display: flex; align-items: center; gap: 6px; }
 .ui-side-foot-meta strong { display: block; color: var(--side-ink); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ui-side-theme {
   display: flex;
@@ -555,14 +556,15 @@ body.dark-mode .ui-topbar-brand { color: var(--ink-1); }
 .ui-page { animation: uiFadeUp 0.35s var(--ease) both; }
 .ui-page-header {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 16px;
   padding: 18px 0 22px;
 }
 @media (min-width: 1024px) {
   .ui-page-header { padding: 40px 0 28px; }
 }
-.ui-page-header-back { align-self: center; }
+.ui-page-header-back { margin-top: 22px; }
+.ui-page-actions { align-self: flex-end; }
 @media (max-width: 1023px) {
   .ui-page-header-back { display: none; }
 }
