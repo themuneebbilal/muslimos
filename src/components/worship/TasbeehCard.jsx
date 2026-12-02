@@ -42,7 +42,7 @@ export default function TasbeehCard({ mode, onModeChange, count, target, onTarge
           <span className="wr-ring-of ui-tabular">{complete ? 'Target reached' : `of ${target}`}</span>
         </span>
       </button>
-      <p className="wr-ring-hint">Tap the circle, or press Space or Enter</p>
+      <p className="wr-ring-hint">Tap the circle to count<span className="wr-ring-hint-keys">, or press Space or Enter</span></p>
 
       <div className="wr-tasbeeh-modes" role="group" aria-label="Dhikr">
         {TASBEEH_MODES.map((item) => (

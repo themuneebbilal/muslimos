@@ -404,3 +404,69 @@ export const IconLearn = (p) => (
     <path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/>
   </I>
 );
+
+/* Books on a shelf: a stored collection (offline hadith, library). */
+export const IconLibrary = (p) => (
+  <I {...p}>
+    <path d="M4 4h3v16H4z"/>
+    <path d="M9 4h3v16H9z"/>
+    <path d="M14.5 5.2l2.9-.8 3.6 15-2.9.8z"/>
+    <path d="M3 20h18"/>
+  </I>
+);
+
+/* Prayer mat with a mihrab arch: salah. */
+export const IconSalah = (p) => (
+  <I {...p}>
+    <rect x="5" y="2.5" width="14" height="17" rx="1.5"/>
+    <path d="M8.5 15.5V10a3.5 3.5 0 017 0v5.5z"/>
+    <path d="M7 22v-2.5M10.3 22v-2.5M13.7 22v-2.5M17 22v-2.5" opacity={0.6}/>
+  </I>
+);
+
+/* Lantern: Eid and festive nights. */
+export const IconLantern = (p) => (
+  <I {...p}>
+    <path d="M12 2v2"/>
+    <path d="M9 4h6l1 3H8z"/>
+    <path d="M8 7c-1.5 2-1.5 8 0 11h8c1.5-3 1.5-9 0-11"/>
+    <path d="M12 10v5" opacity={0.6}/>
+    <path d="M9 18l-1 3h8l-1-3"/>
+  </I>
+);
+
+/* Two open palms raised in dua: supplication, funeral prayer. */
+export const IconDuaHands = (p) => (
+  <I {...p}>
+    <path d="M11 21v-8.5a1.5 1.5 0 00-3 0V8.5a1.5 1.5 0 00-3 0V15c0 2.6 1.4 4.6 3 6"/>
+    <path d="M13 21v-8.5a1.5 1.5 0 013 0V8.5a1.5 1.5 0 013 0V15c0 2.6-1.4 4.6-3 6"/>
+  </I>
+);
+
+/* Tent: Hajj (Mina). */
+export const IconTent = (p) => (
+  <I {...p}>
+    <path d="M12 3L2.5 20h19z"/>
+    <path d="M12 3v17"/>
+    <path d="M12 12l-3.5 8M12 12l3.5 8" opacity={0.6}/>
+    <path d="M1.5 20h21"/>
+  </I>
+);
+
+/* Cube house of the Kaaba with its kiswah band: Umrah. */
+export const IconKaaba = (p) => (
+  <I {...p}>
+    <path d="M12 3l8 3.5v11L12 21l-8-3.5v-11z"/>
+    <path d="M4 6.5L12 10l8-3.5"/>
+    <path d="M12 10v11"/>
+    <path d="M4 9.5l8 3.5 8-3.5" opacity={0.6}/>
+  </I>
+);
+
+/* Water drop: wudu. */
+export const IconDrop = (p) => (
+  <I {...p}>
+    <path d="M12 2.7l5.7 5.7a8 8 0 11-11.3 0z"/>
+    <path d="M9 15a3 3 0 003 3" opacity={0.6}/>
+  </I>
+);

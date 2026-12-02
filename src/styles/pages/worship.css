@@ -109,7 +109,7 @@
   touch-action: manipulation;
   transition: transform 0.12s var(--ease);
 }
-.wr-ring:hover .wr-ring-track { stroke: var(--surface-3); }
+.wr-ring:hover .wr-ring-track { stroke: color-mix(in srgb, var(--accent) 22%, var(--line-strong)); }
 .wr-ring:active { transform: scale(0.97); }
 .wr-ring:focus-visible { border-radius: 50%; }
 .wr-ring-svg {
@@ -122,7 +122,7 @@
 }
 .wr-ring-track {
   fill: none;
-  stroke: var(--surface-sunken);
+  stroke: color-mix(in srgb, var(--accent) 12%, var(--line-strong));
   stroke-width: 5;
   transition: stroke 0.15s;
 }
@@ -167,10 +167,13 @@
 .wr-ring.is-complete .wr-ring-of { color: var(--gold-text); }
 .wr-ring-hint {
   margin: -4px 0 0;
-  font-size: 0.75rem;
-  color: var(--ink-4);
+  font-size: 0.8rem;
+  color: var(--ink-3);
   text-align: center;
 }
+/* Keyboard part of the hint only where there is a keyboard-style pointer. */
+.wr-ring-hint-keys { display: none; }
+@media (hover: hover) and (pointer: fine) { .wr-ring-hint-keys { display: inline; } }
 
 .wr-tasbeeh-modes {
   display: grid;
@@ -179,7 +182,7 @@
   width: 100%;
 }
 .wr-tasbeeh-modes .ui-chip {
-  min-height: 36px;
+  min-height: 42px;
   justify-content: center;
   width: 100%;
   white-space: nowrap;
@@ -216,13 +219,30 @@
 }
 .wr-checklist-head .ui-section-title { font-size: 1.15rem; }
 .wr-checklist-bar { margin: 10px 0 8px; }
+/* Two groups side by side (Prayers | Practices); each reads top to bottom,
+   and they stack in the same order when the card gets narrow. */
+.wr-checklist-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  column-gap: 20px;
+  row-gap: 8px;
+}
+.wr-checklist-group { min-width: 0; }
+.wr-checklist-group-title {
+  margin: 4px 0 2px;
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
 .wr-checklist-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 8px;
+  display: flex;
+  flex-direction: column;
 }
 .wr-check {
   position: relative;
@@ -375,7 +395,7 @@
   display: grid;
   gap: 14px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
-  align-items: stretch;
+  align-items: start;
 }
 .wr-dua {
   display: flex;

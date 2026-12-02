@@ -81,7 +81,7 @@ export default function DuasPanel({ lang, suggested, favorites, onToggleFavorite
           <IconBadge tone={meta.tone}><meta.Icon size={18} /></IconBadge>
           <h2 className="ui-section-title" id="wr-cat-title">{activeCategory.title}</h2>
           <span className="wr-cat-ar" lang="ar">{activeCategory.titleAr}</span>
-          <span className="wr-meta ui-tabular">{activeCategory.duas.length} duas</span>
+          <span className="wr-meta ui-tabular">{activeCategory.duas.length} {activeCategory.duas.length === 1 ? 'dua' : 'duas'}</span>
         </div>
         <div className="wr-dua-grid">
           {activeCategory.duas.map((dua) => (
@@ -135,7 +135,7 @@ export default function DuasPanel({ lang, suggested, favorites, onToggleFavorite
                 <IconBadge tone={meta.tone} size="sm"><meta.Icon size={16} /></IconBadge>
                 <span className="wr-cat-copy">
                   <span className="wr-cat-title">{category.title}</span>
-                  <span className="wr-cat-count ui-tabular">{category.duas.length} duas</span>
+                  <span className="wr-cat-count ui-tabular">{category.duas.length} {category.duas.length === 1 ? 'dua' : 'duas'}</span>
                 </span>
               </Card>
             );

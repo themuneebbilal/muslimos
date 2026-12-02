@@ -65,7 +65,10 @@ export default function Worship({ onOpenQuranRef }) {
   const savedTarget = Number(tasbeehTargets[mode]);
   const target = TARGET_OPTIONS.includes(savedTarget) ? savedTarget : activeMode.target;
   const tasbeehCount = tasbeehCounts[mode] || 0;
-  const suggestedDuas = useMemo(() => getSuggestedDuas(period), [period]);
+  const suggestedDuas = useMemo(
+    () => getSuggestedDuas(period, ADHKAR_SECTIONS[adhkarSection]?.items || []),
+    [period, adhkarSection],
+  );
 
   function incrementTasbeeh() {
     setTasbeehCounts((current) => ({ ...current, [mode]: (current[mode] || 0) + 1 }));
@@ -97,7 +100,7 @@ export default function Worship({ onOpenQuranRef }) {
         eyebrow="Practice"
         title="Worship"
         titleAr="عبادات"
-        subtitle="Tasbeeh, daily adhkar and duas for every occasion."
+        subtitle={'Tasbeeh, daily adhkar and duas for every\u00A0occasion.'}
       />
 
       <div className="wr-layout">

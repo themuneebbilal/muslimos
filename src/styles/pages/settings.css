@@ -201,3 +201,13 @@
   background: var(--surface-3);
   box-shadow: inset 0 0 0 1px var(--line);
 }
+
+/* Plain-language trailing values (sizes, version) */
+.st-trail {
+  font-size: 0.84rem;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+@media (max-width: 559px) {
+  .st-trail { white-space: normal; text-align: right; max-width: 6.5em; line-height: 1.3; }
+}
