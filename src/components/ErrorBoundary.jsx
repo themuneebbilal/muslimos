@@ -1,5 +1,6 @@
 import React from 'react';
 import { logError } from '../utils/logger';
+import { Button, Card, EmptyState } from './ui';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -26,17 +27,13 @@ export default class ErrorBoundary extends React.Component {
   render() {
     if (this.state.hasError) {
       return (
-        <section className="glass-card" style={{ padding: 'var(--sp-6)', textAlign: 'center', marginTop: 'var(--sp-6)' }}>
-          <div className="font-amiri" style={{ fontSize: '1.6rem', color: 'var(--emerald-700)', marginBottom: 'var(--sp-2)' }}>
-            Something went wrong.
-          </div>
-          <div style={{ color: 'var(--text-secondary)', marginBottom: 'var(--sp-4)' }}>
-            Tap to retry.
-          </div>
-          <button type="button" className="ritual-primary-btn" onClick={this.handleRetry}>
-            Retry
-          </button>
-        </section>
+        <Card padding="lg" className="ui-page" style={{ marginTop: 32 }}>
+          <EmptyState
+            title="Something went wrong on this screen"
+            body="Your data is safe. Try again, or go back and reopen the screen."
+            action={<Button variant="primary" onClick={this.handleRetry}>Try again</Button>}
+          />
+        </Card>
       );
     }
 
