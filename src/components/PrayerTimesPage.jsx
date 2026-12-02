@@ -195,7 +195,7 @@ export default function PrayerTimesPage({ location, calcMethodIdx, onNavigate, o
         <p className="pt-sheet-intro">Sets the sun angles used for Fajr and Isha.</p>
         <div className="pt-methods" role="radiogroup" aria-label="Calculation method">
           {CALC_METHODS.map((m, idx) => {
-            const active = idx === (targetMethod ?? calcMethodIdx);
+            const active = idx === calcMethodIdx;
             return (
               <button
                 key={m.name}
