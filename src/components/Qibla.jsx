@@ -63,10 +63,11 @@ function starPoints(points, outer, inner, offset = 0) {
 const TICKS = Array.from({ length: 72 }, (_, i) => i * 5);
 const CARDINALS = [['N', 0], ['E', 90], ['S', 180], ['W', 270]];
 const FACE_R = 176;
+const KAABA_R = 100; // inside the inner ring, on the bearing line
 
 /** Static compass rose; rotates with the device heading when a sensor is live. */
 function CompassDial({ bearing, heading, live, aligned }) {
-  const [kx, ky] = polar(FACE_R, bearing);
+  const [kx, ky] = polar(KAABA_R, bearing);
   return (
     <div className={cx('qb-compass', aligned && 'aligned')}>
       <svg viewBox="-200 -200 400 400" role="img" aria-label={`Compass: the Qibla is ${Math.round(bearing)} degrees from north`}>
@@ -94,13 +95,13 @@ function CompassDial({ bearing, heading, live, aligned }) {
           <polygon className="qb-star-a" points={starPoints(8, 70, 30)} />
           <g transform={`rotate(${bearing})`}>
             <line className="qb-needle-tail" x1="0" y1="0" x2="0" y2="34" />
-            <line className="qb-needle" x1="0" y1="0" x2="0" y2={-(FACE_R - 18)} />
+            <line className="qb-needle" x1="0" y1="0" x2="0" y2={-(KAABA_R - 14)} />
           </g>
           <circle className="qb-hub" r="8" />
           <g transform={`translate(${kx} ${ky}) rotate(${heading})`}>
-            <circle className="qb-kaaba-halo" r="17" />
-            <rect className="qb-kaaba" x="-8" y="-8" width="16" height="16" rx="1.5" />
-            <rect className="qb-kaaba-band" x="-8" y="-4" width="16" height="2.6" />
+            <circle className="qb-kaaba-halo" r="14" />
+            <rect className="qb-kaaba" x="-7" y="-7" width="14" height="14" rx="1.5" />
+            <rect className="qb-kaaba-band" x="-7" y="-3.5" width="14" height="2.4" />
           </g>
         </g>
       </svg>
@@ -118,7 +119,7 @@ const STATUS_COPY = {
   error: 'The compass could not be started on this device.',
 };
 
-export default function Qibla({ location, onBack }) {
+export default function Qibla({ location }) {
   const [heading, setHeading] = useState(0);
   const [sensor, setSensor] = useState(() => {
     if (!hasOrientationApi()) return 'unsupported';
@@ -205,7 +206,6 @@ export default function Qibla({ location, onBack }) {
         title="Qibla"
         titleAr="القبلة"
         subtitle={`Direction of the Kaaba from ${place}`}
-        onBack={onBack}
       />
 
       <div className="qb-layout">
@@ -213,7 +213,7 @@ export default function Qibla({ location, onBack }) {
           <CompassDial bearing={bearing} heading={live ? heading : 0} live={live} aligned={aligned} />
           <div className="qb-readout">
             <div className="qb-readout-value ui-tabular">{Math.round(bearing)}°<small>{cardinal.short}</small></div>
-            <div className="qb-readout-sub">from true north, clockwise</div>
+            <div className="qb-readout-sub">{cardinal.name} · from true north, clockwise</div>
           </div>
           <div className={cx('qb-status', live && 'live', aligned && 'aligned')} role="status">{statusLabel}</div>
         </Card>
@@ -222,8 +222,8 @@ export default function Qibla({ location, onBack }) {
           <div className="qb-fact-grid">
             <Card>
               <div className="ui-stat-label">Bearing</div>
-              <div className="ui-stat-value ui-tabular">{bearing.toFixed(1)}°</div>
-              <div className="ui-stat-hint">{cardinal.name}</div>
+              <div className="ui-stat-value ui-tabular">{Math.round(bearing)}°<small>{cardinal.short}</small></div>
+              <div className="ui-stat-hint ui-tabular">Exactly {bearing.toFixed(1)}°</div>
             </Card>
             <Card>
               <div className="ui-stat-label">Distance</div>

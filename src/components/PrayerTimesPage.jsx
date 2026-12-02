@@ -59,28 +59,55 @@ function buildRows(times, nowMin, nextName) {
   });
 }
 
+/**
+ * Day timeline from today's Fajr to tomorrow's Fajr. Stops are evenly spaced
+ * (Fajr and Sunrise are too close in real time to label legibly), and the
+ * now-marker is interpolated inside the current window. Labels sit below the
+ * track; the marker stays on the track so it never touches them.
+ */
 function DayTimeline({ rows, nowMin }) {
-  const pct = (m) => `${Math.max(0, Math.min(100, (m / DAY_MIN) * 100))}%`;
+  const stops = rows.length; // segments: one per prayer window, Isha runs to next Fajr
+  const fajr = rows[0].start;
+  // Minutes elapsed since today's Fajr, wrapped into one cycle.
+  const since = (((nowMin - fajr) % DAY_MIN) + DAY_MIN) % DAY_MIN;
+  let pos = 1;
+  for (let i = 0; i < rows.length; i += 1) {
+    const a = rows[i].start - fajr;
+    const b = rows[i].end - fajr;
+    if (since >= a && since < b) {
+      pos = (i + (since - a) / Math.max(1, b - a)) / stops;
+      break;
+    }
+  }
+  const pct = (v) => `${(v * 100).toFixed(3)}%`;
+  const marks = [
+    ...rows.map((r, i) => ({ key: r.key, label: r.key, time: r.startH, status: r.status, at: i / stops })),
+    { key: 'Fajr-next', label: 'Fajr', time: rows[0].startH, status: 'tomorrow', at: 1 },
+  ];
   return (
     <div className="pt-timeline" aria-hidden="true">
       <div className="pt-timeline-track">
-        <span className="pt-timeline-elapsed" style={{ width: pct(nowMin) }} />
-        {rows.map((r, i) => (
+        <span className="pt-timeline-elapsed" style={{ width: pct(pos) }} />
+        <span className="pt-timeline-now" style={{ left: pct(pos) }} />
+      </div>
+      <div className="pt-timeline-stops">
+        {marks.map((m, i) => (
           <span
-            key={r.key}
-            className={cx('pt-timeline-mark', i % 2 ? 'up' : 'down', `is-${r.status}`)}
-            style={{ left: pct(r.start) }}
+            key={m.key}
+            className={cx('pt-timeline-stop', `is-${m.status}`, i === 0 && 'first', i === marks.length - 1 && 'last')}
+            style={{ left: pct(m.at) }}
           >
-            <span className="pt-timeline-label">{r.key}</span>
+            <span className="pt-timeline-dot" />
+            <span className="pt-timeline-name">{m.label}</span>
+            <span className="pt-timeline-time ui-tabular">{formatTime(m.time)}</span>
           </span>
         ))}
-        <span className="pt-timeline-now" style={{ left: pct(nowMin) }} />
       </div>
     </div>
   );
 }
 
-export default function PrayerTimesPage({ location, calcMethodIdx, onNavigate, onCalcMethodChange, onBack }) {
+export default function PrayerTimesPage({ location, calcMethodIdx, onNavigate, onCalcMethodChange }) {
   const { times, next, countdown, now } = usePrayerSchedule(location, calcMethodIdx, 1000);
   const [methodOpen, setMethodOpen] = useState(false);
   const nowMin = clockMinutes(now, location.tz);
@@ -107,7 +134,6 @@ export default function PrayerTimesPage({ location, calcMethodIdx, onNavigate, o
         title="Prayer Times"
         titleAr="مواقيت الصلاة"
         subtitle={`${gregorian} · ${locationLabel}`}
-        onBack={onBack}
       />
 
       <Hero className="pt-hero">
